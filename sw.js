@@ -1,5 +1,5 @@
 // Offline support: keeps the app working with no signal on site.
-const CACHE = 'subbie-v1';
+const CACHE = 'subbie-v2';
 const SHELL = ['./', 'index.html', 'jspdf.umd.min.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

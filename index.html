@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#0b1f4b">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Subbie Book">
@@ -28,12 +29,25 @@ header{background:var(--band);color:#fff;padding-top:env(safe-area-inset-top)}
 header .top{padding-bottom:18px}
 .tabs{position:sticky;top:0;z-index:30;background:var(--band);padding-top:env(safe-area-inset-top);margin-top:calc(-1 * env(safe-area-inset-top))}
 nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
-nav a{flex:1 0 auto;display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;color:#c9d2ea;text-decoration:none;padding:0 14px;border-radius:10px 10px 0 0;font-weight:500;white-space:nowrap}
-@media(max-width:480px){nav a{padding:0 8px;font-size:15px}}
+nav a{flex:none;display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;color:#c9d2ea;text-decoration:none;padding:0 14px;border-radius:10px 10px 0 0;font-weight:500;white-space:nowrap}
+@media(max-width:600px){nav a{flex:1 0 auto;padding:0 8px;font-size:15px}}
 nav a.on{background:var(--bg);color:var(--ink)}
 main{padding-top:28px;padding-bottom:calc(60px + env(safe-area-inset-bottom))}
 section.v{display:none}section.v.on{display:block}
-.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
+.row.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:480px){.row.c3.l2,.row.c3.f2{grid-template-columns:repeat(2,minmax(0,1fr))}.row.c3.l2>:last-child{grid-column:1/-1}.row.c3.f2>:first-child{grid-column:1/-1}}
+.sec{margin:18px 0 0;font-size:13px;font-weight:700;color:var(--mute);border-top:1px solid var(--line);padding-top:14px}
+.inv{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line)}
+.inv .a{display:flex;gap:6px;flex-wrap:wrap}
+.start{background:var(--panel);border:2px solid var(--acc);border-radius:14px;padding:18px;margin-bottom:18px}
+.start ol{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.start li{display:flex;gap:10px;align-items:center}
+.start li i{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;background:var(--soft);border:1px solid var(--line);font-size:14px}
+.start li.ok i{background:var(--ok);border-color:var(--ok);color:#fff}.start li.ok a,.start li.ok span{color:var(--mute);text-decoration:line-through}
+.start a{color:var(--acc);font-weight:700}
+.edbar{position:sticky;top:-18px;z-index:5;background:var(--bg);margin:-18px -18px 0;padding:14px 18px;border-radius:16px 16px 0 0;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--line)}
+@media(max-width:600px){.edbar .acts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%}.edbar .acts button{padding:0 6px}}
 @media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
 .stack-v>*+*{margin-top:18px}
@@ -82,6 +96,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .modal .box.small{max-width:420px;margin-top:20vh;background:var(--panel)}
 .edgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:12px}
 @media(max-width:960px){.edgrid{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:961px){.edgrid>div:last-child{position:sticky;top:70px;align-self:start}}
 .ln{border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px;background:var(--panel)}
 .ln .row{margin-top:6px}
 .paper{background:#fff;color:#111;font:11px/1.35 Helvetica,Arial,sans-serif;padding:28px;border-radius:6px;box-shadow:0 4px 20px rgba(0,0,0,.15);overflow:hidden}
@@ -111,6 +126,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
   <div id="warn"></div>
 
   <section class="v" id="v-log">
+    <div class="start" id="start" hidden><h2 style="margin:0">Get started</h2><p class="mute" style="margin:4px 0 0">Three quick steps and you're ready to invoice.</p><ol id="start-l"></ol></div>
     <div class="grid">
       <div class="stack-v">
         <div class="clock"><div><div id="clk-t" style="font:700 20px 'Red Hat Display',system-ui,sans-serif">Not clocked in</div><div class="mute" id="clk-s">Pick a company and site below, then clock in when you start.</div></div><div class="acts" style="margin:0"><button id="brk-b" hidden>Start break</button><button class="p" id="clk-b">Clock in now</button></div></div>
@@ -119,8 +135,8 @@ td.n,th.n{text-align:right;white-space:nowrap}
             <div class="seg" id="f-kind"><button type="button" data-k="labour" class="on">Hours</button><button type="button" data-k="other">Other item</button><button type="button" data-k="expense">Reimburse</button></div></div>
           <div class="row"><label>Date<input type="date" id="f-date" required></label><label>Company<select id="f-client" required></select></label></div>
           <div class="row w"><label><span id="f-site-l">Site / location</span><input id="f-site" placeholder="e.g. 12 Main St (Smith Builders)"></label></div>
-          <div class="row lab"><label>Start<input type="time" id="f-start"></label><label>Finish<input type="time" id="f-end"></label><label>Break (min)<input type="number" id="f-brk" min="0" step="5" value="0"></label></div>
-          <div class="row"><label id="f-qty-w"><span id="f-qty-l">Hours</span><input type="number" id="f-qty" step="0.01" min="0"></label><label><span id="f-rate-l">Rate ($)</span><input type="number" id="f-rate" step="0.01" min="0" inputmode="decimal"></label><label id="f-amt-w">Amount<input id="f-amt" readonly tabindex="-1"></label></div>
+          <div class="row lab c3 l2"><label>Start<input type="time" id="f-start"></label><label>Finish<input type="time" id="f-end"></label><label>Break (min)<input type="number" id="f-brk" min="0" step="5" value="0"></label></div>
+          <div class="row c3"><label id="f-qty-w"><span id="f-qty-l">Hours</span><input type="number" id="f-qty" step="0.01" min="0"></label><label><span id="f-rate-l">Rate ($)</span><input type="number" id="f-rate" step="0.01" min="0" inputmode="decimal"></label><label id="f-amt-w">Amount<input id="f-amt" readonly tabindex="-1"></label></div>
           <div class="row w" id="f-rc-row" hidden><label>Receipt photo (optional)<input type="file" id="f-receipt" accept="image/*"></label><div class="logo" style="margin:0"><img id="f-rc-img" alt="Receipt" hidden style="max-height:140px"><button type="button" class="sm x" id="f-rc-x" hidden>Remove receipt</button></div></div>
           <div class="row" id="f-eve-row" hidden><label>Evening rate starts<input type="time" id="f-eve"></label><label>Evening rate ($)<input type="number" step="0.01" min="0" id="f-everate"></label></div>
           <div class="minc" id="f-split" hidden></div>
@@ -137,15 +153,15 @@ td.n,th.n{text-align:right;white-space:nowrap}
       </div>
     </div>
     <div class="card" style="margin-top:18px">
-      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:end"><h2 style="margin:0">All entries</h2>
-        <div class="row" style="margin:0;flex:1;max-width:520px"><label>Company<select id="l-client"></select></label><label>Month<input type="month" id="l-month"></label></div></div>
+      <h2>All entries</h2><div>
+        <div class="row" style="margin:0;max-width:520px"><label>Company<select id="l-client"></select></label><label>Month<input type="month" id="l-month"></label></div></div>
       <div id="list"></div>
     </div>
   </section>
 
   <section class="v" id="v-invoices">
     <div class="grid">
-      <div class="card"><h2>Invoices</h2><div style="overflow-x:auto"><table class="stack"><thead><tr><th>No.</th><th>Company</th><th>Date</th><th class="n">Total</th><th>Status</th><th></th></tr></thead><tbody id="inv-list"></tbody></table></div><p class="mute" id="inv-empty"></p></div>
+      <div class="card"><h2>Invoices</h2><div id="inv-list"></div><p class="mute" id="inv-empty"></p></div>
       <div class="card"><h2>New invoice</h2>
         <div class="row"><label>Company<select id="n-client"></select></label></div>
         <div class="row"><label>From<input type="date" id="n-from"></label><label>To<input type="date" id="n-to"></label></div>
@@ -164,8 +180,10 @@ td.n,th.n{text-align:right;white-space:nowrap}
         <div class="row"><label>ABN / Tax ID<input id="c-tax"></label><label>Email<input type="email" id="c-email"></label></div>
         <div class="row"><label>Contact name<input id="c-contact"></label><label>Phone<input type="tel" id="c-phone"></label></div>
         <div class="row w"><label>Notes<textarea id="c-notes" rows="3" placeholder="e.g. send invoices to accounts@…, ask for the site manager"></textarea></label></div>
-        <div class="row"><label>Weekday rate<input type="number" step="0.01" id="c-rate"></label><label>Saturday rate<input type="number" step="0.01" id="c-sat" placeholder="same"></label><label>Sunday rate<input type="number" step="0.01" id="c-sun" placeholder="same"></label></div>
+        <p class="sec">Rates</p>
+        <div class="row c3"><label>Weekday rate<input type="number" step="0.01" id="c-rate"></label><label>Saturday rate<input type="number" step="0.01" id="c-sat" placeholder="same"></label><label>Sunday rate<input type="number" step="0.01" id="c-sun" placeholder="same"></label></div>
         <div class="row"><label>Evening rate<input type="number" step="0.01" id="c-everate" placeholder="none"></label><label>Evening starts<input type="time" id="c-evestart"></label><label>Minimum call (hours)<input type="number" step="0.25" min="0" id="c-min" placeholder="none"></label></div>
+        <p class="sec">Time rules</p>
         <div class="row"><label>Round time to<select id="c-round"><option value="">Don't round</option><option value="5">5 min</option><option value="6">6 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">1 hour</option></select></label><label>Rounding<select id="c-rdir"><option value="nearest">To the nearest</option><option value="up">Always up</option><option value="down">Always down</option></select></label></div>
         <p class="mute" style="margin:6px 0 0">Evening rate applies Monday to Friday from that time. You can change the time on each shift.</p>
         <div class="acts"><button class="p">Save company</button><button type="button" id="cf-x" hidden>Cancel</button></div>
@@ -192,12 +210,12 @@ td.n,th.n{text-align:right;white-space:nowrap}
 </main>
 
 <div class="modal" id="ed"><div class="box">
-  <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h2 style="margin:0" id="e-title">Edit invoice</h2>
-    <div class="acts" style="margin:0"><button class="p" id="e-save">Save</button><button id="e-pdf">Download PDF</button><button id="e-send">Email invoice</button><button id="e-mail">Copy email text</button><button id="e-close">Close</button></div></div>
+  <div class="edbar"><h2 style="margin:0" id="e-title">Edit invoice</h2>
+    <div class="acts" style="margin:0"><button class="p" id="e-save">Save</button><button id="e-pdf">PDF</button><button id="e-send">Email</button><button id="e-close">Close</button></div></div>
   <div class="edgrid">
     <div>
       <div class="card">
-        <div class="row"><label>Invoice no.<input id="e-number"></label><label>Date<input type="date" id="e-date"></label><label>Due<input type="date" id="e-due"></label></div>
+        <div class="row c3 f2"><label>Invoice no.<input id="e-number"></label><label>Date<input type="date" id="e-date"></label><label>Due<input type="date" id="e-due"></label></div>
         <div class="row"><label>Paid to date ($)<input type="number" step="0.01" id="e-paid"></label><label>Status<select id="e-status"><option value="unpaid">Unpaid</option><option value="paid">Paid</option></select></label></div>
         <div class="row w"><label>Bill to (name, then address lines)<textarea id="e-to" rows="4"></textarea></label><label>Their ABN / Tax ID<input id="e-totax"></label></div>
         <div class="row w"><label>From (name, then address lines)<textarea id="e-from" rows="4"></textarea></label><label>Your ABN / Tax ID<input id="e-fromtax"></label></div>
@@ -298,7 +316,7 @@ function keepSel(sel,fn){const v=sel.value;fn();if([...sel.options].some(o=>o.va
 const VIEWS=['log','invoices','clients','details'];
 function route(){const h=location.hash.slice(1);const v=VIEWS.includes(h)?h:'log';
   $$('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));$$('section.v').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
-  if(v==='details')fillDetails()}
+  if(v==='details')fillDetails();if(route.last&&route.last!==v)scrollTo({top:0});route.last=v}
 addEventListener('hashchange',route);
 
 /* ---------- log form ---------- */
@@ -423,8 +441,8 @@ $('#l-client').onchange=drawList;$('#l-month').oninput=drawList;
 /* ---------- invoices list + new ---------- */
 function drawInvoices(){const is=Object.values(S.invoices).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||String(b.number).localeCompare(String(a.number),undefined,{numeric:true}));
   $('#inv-empty').textContent=is.length?'':'No invoices yet.';
-  $('#inv-list').innerHTML=is.map(i=>{const t=invTotals(i);const st=i.status==='paid'?'<span class="chip paid">Paid</span>':'<span class="chip due">Due '+esc(fd(i.due))+'</span>';
-    return'<tr><td><b>'+esc(i.number)+'</b></td><td>'+esc(lines(i.to)[0]||'')+'</td><td>'+esc(fd(i.date))+'</td><td class="n">'+money(t.total)+'</td><td>'+st+'</td><td class="n"><button class="sm" data-open="'+esc(i.id)+'">Edit</button> <button class="sm" data-pdf="'+esc(i.id)+'">PDF</button> <button class="sm x" data-paid="'+esc(i.id)+'">'+(i.status==='paid'?'Mark unpaid':'Mark paid')+'</button> <button class="sm x" data-rm="'+esc(i.id)+'">Delete</button></td></tr>'}).join('')}
+  $('#inv-list').innerHTML=is.map(i=>{const t=invTotals(i);const st=i.status==='paid'?'<span class="chip paid">Paid</span>':i.due&&i.due<today()?'<span class="chip due">Overdue since '+esc(fd(i.due))+'</span>':'<span class="chip due">Due '+esc(fd(i.due))+'</span>';
+    return'<div class="inv"><div><b>'+esc(i.number)+'</b> · '+esc(lines(i.to)[0]||'')+'<div class="mute">'+esc(fd(i.date))+' · <b style="color:var(--ink)">'+money(t.total)+'</b> '+st+'</div></div><div class="a"><button class="sm" data-open="'+esc(i.id)+'">Edit</button><button class="sm" data-pdf="'+esc(i.id)+'">PDF</button><button class="sm x" data-paid="'+esc(i.id)+'">'+(i.status==='paid'?'Mark unpaid':'Mark paid')+'</button><button class="sm x" data-rm="'+esc(i.id)+'">Delete</button></div></div>'}).join('')}
 $('#inv-list').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.open)openEditor(S.invoices[d.open]);
   if(d.pdf)downloadPdf(S.invoices[d.pdf]);
@@ -453,7 +471,7 @@ function openEditor(inv){if(!inv)return;D=JSON.parse(JSON.stringify(inv));
   const f={'e-number':D.number,'e-date':D.date,'e-due':D.due,'e-paid':D.paid||0,'e-status':D.status||'unpaid','e-to':D.to,'e-totax':D.toTax,'e-from':D.from,'e-fromtax':D.fromTax};
   for(const k in f)$('#'+k).value=f[k]??'';drawLines();preview();$('#ed').classList.add('on');document.body.style.overflow='hidden'}
 function closeEditor(){$('#ed').classList.remove('on');document.body.style.overflow='';D=null}
-function drawLines(){$('#e-lines').innerHTML=D.lines.map((l,i)=>'<div class="ln" data-i="'+i+'"><div class="row"><label>Date<input type="date" data-f="date" value="'+esc(l.date)+'"></label><label>Qty / hours<input type="number" step="0.01" data-f="qty" value="'+esc(l.qty)+'"></label><label>Rate<input type="number" step="0.01" data-f="rate" value="'+esc(l.rate)+'"></label></div><div class="row w"><label>Description<textarea rows="2" data-f="desc">'+esc(l.desc)+'</textarea></label></div><div class="acts" style="margin-top:6px;justify-content:space-between"><b>'+money((+l.qty||0)*(+l.rate||0))+'</b><span><button class="sm x" data-up="'+i+'" '+(i?'':'disabled')+'>Move up</button><button class="sm x" data-rmline="'+i+'">Remove</button></span></div></div>').join('')||'<p class="mute">No lines yet.</p>'}
+function drawLines(){$('#e-lines').innerHTML=D.lines.map((l,i)=>'<div class="ln" data-i="'+i+'"><div class="row c3 f2"><label>Date<input type="date" data-f="date" value="'+esc(l.date)+'"></label><label>Qty / hours<input type="number" step="0.01" data-f="qty" value="'+esc(l.qty)+'"></label><label>Rate<input type="number" step="0.01" data-f="rate" value="'+esc(l.rate)+'"></label></div><div class="row w"><label>Description<textarea rows="2" data-f="desc">'+esc(l.desc)+'</textarea></label></div><div class="acts" style="margin-top:6px;justify-content:space-between"><b>'+money((+l.qty||0)*(+l.rate||0))+'</b><span><button class="sm x" data-up="'+i+'" '+(i?'':'disabled')+'>Move up</button><button class="sm x" data-rmline="'+i+'">Remove</button></span></div></div>').join('')||'<p class="mute">No lines yet.</p>'}
 $('#e-lines').addEventListener('input',e=>{const t=e.target,b=t.closest('.ln');if(!b||!t.dataset.f)return;const l=D.lines[+b.dataset.i];l[t.dataset.f]=t.type==='number'?(t.value===''?'':+t.value):t.value;
   b.querySelector('b').textContent=money((+l.qty||0)*(+l.rate||0));preview()});
 $('#e-lines').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
@@ -483,8 +501,7 @@ $('#e-send').onclick=async()=>{const inv=await saveEditor();const em=emailParts(
   const href='mailto:'+encodeURIComponent(em.to).replace(/%40/g,'@')+'?subject='+encodeURIComponent(em.subject)+'&body='+encodeURIComponent(em.body);
   $('#m-to').textContent=em.to||'No email saved for this company. Add one in Clients.';$('#m-sub').textContent=em.subject;$('#m-body').textContent=em.body;$('#m-open').href=href;$('#m-copy').onclick=async()=>{try{await navigator.clipboard.writeText(em.body);toast('Email text copied')}catch(e){toast('Copy was blocked by the browser.')}};$('#mail').classList.add('on')};
 $('#m-x').onclick=()=>$('#mail').classList.remove('on');
-$('#e-mail').onclick=async()=>{const txt=emailParts(D).body;
-  try{await navigator.clipboard.writeText(txt);toast('Email text copied')}catch(e){toast('Copy was blocked by the browser.')}};
+
 function payLines(inv){const m=me();const ref=(m.ref||'{number} {company}').replace('{number}',inv.number).replace('{company}',lines(inv.to)[0]||'');
   return['Payment Details:',m.bsb&&'BSB: '+m.bsb,m.acct&&'Account No.: '+m.acct,m.acctName&&'Account Name: '+m.acctName,'Reference: '+ref].filter(Boolean)}
 function preview(){if(!D)return;$('#e-rcpt-row').hidden=!D.lines.some(l=>l.receiptId);$('#e-rcpt').checked=D.attachReceipts!==false;const m=me(),t=invTotals(D);const fl=lines(D.from),tl=lines(D.to);
@@ -569,7 +586,10 @@ $('#bk-in').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)
   for(const c of COLS)for(const[id,o]of Object.entries(j[c]||{}))if(o&&typeof o==='object')await put(c,id,o);e.target.value='';toast('Backup restored')});
 
 /* ---------- render ---------- */
-function render(){
+function drawStart(){const st=[[!!me().name,'#details','Add your details','name, ABN and bank details for your invoices'],[clientsSorted().length>0,'#clients','Add a company you work for','their address and your rates'],[Object.keys(S.entries).length>0,'#log','Log your first shift','clock in, or type your start and finish']];
+  const show=loaded.size===COLS.length&&!st.every(s=>s[0])&&!Object.keys(S.invoices).length;$('#start').hidden=!show;if(!show)return;
+  $('#start-l').innerHTML=st.map((s,i)=>'<li class="'+(s[0]?'ok':'')+'"><i>'+(s[0]?'✓':i+1)+'</i><div>'+(i<2?'<a href="'+s[1]+'">'+s[2]+'</a>':'<span>'+s[2]+'</span>')+'<div class="mute">'+s[3]+'</div></div></li>').join('')}
+function render(){drawStart();
   keepSel($('#f-client'),()=>clientOpts($('#f-client')));keepSel($('#l-client'),()=>clientOpts($('#l-client'),true));keepSel($('#n-client'),()=>clientOpts($('#n-client')));
   const dc=me().defaultClient;if(dc&&S.clients[dc])['#f-client','#n-client'].forEach(s=>{if(!$(s).dataset.touched&&!(s==='#f-client'&&editing))$(s).value=dc});
   if(!editing&&!$('#f-rate').value&&$('#f-client').value)calc('client');
