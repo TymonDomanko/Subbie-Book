@@ -81,7 +81,7 @@ button:disabled{opacity:.5;cursor:default}
 .mute{color:var(--mute);font-size:14px}
 .big{font:700 34px/1 "Red Hat Display",sans-serif}
 .clock{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--band);color:#fff;border-radius:14px;padding:16px 18px}
-.clock .mute{color:#b9c4e0}
+.clock .mute{color:#b9c4e0}.clock.late{background:var(--acc)}.clock.late .mute{color:#ffe3ec}.clock.late #clk-b{background:#fff;color:var(--acc);border-color:#fff}
 .bars>div{display:grid;grid-template-columns:3.2em minmax(0,1fr) 4.5em;gap:8px;align-items:center;font-size:14px;margin:6px 0}
 .bars i{display:block;height:14px;border-radius:7px;background:var(--acc)}
 .bars span:last-child{text-align:right}
@@ -141,7 +141,8 @@ td.n,th.n{text-align:right;white-space:nowrap}
     <div class="start" id="start" hidden><h2 style="margin:0">Get started</h2><p class="mute" style="margin:4px 0 0">Three quick steps and you're ready to invoice.</p><ol id="start-l"></ol></div>
     <div class="grid">
       <div class="stack-v">
-        <div class="clock"><div><div id="clk-t" style="font:700 20px 'Red Hat Display',system-ui,sans-serif">Not clocked in</div><div class="mute" id="clk-s">Pick a company and site below, then clock in when you start.</div></div><div class="acts" style="margin:0"><button id="brk-b" hidden>Start break</button><button class="p" id="clk-b">Clock in now</button></div></div>
+        <div class="clock"><div style="flex:1 1 260px"><div id="clk-t" style="font:700 20px 'Red Hat Display',system-ui,sans-serif">Not clocked in</div><div class="mute" id="clk-s">Pick a company and site below, then clock in when you start.</div></div><div class="acts" style="margin:0"><button id="brk-b" hidden>Start break</button><button class="p" id="clk-b">Clock in now</button></div>
+          <div id="clk-fix" hidden style="flex-basis:100%;display:flex;flex-wrap:wrap;gap:10px;align-items:end"><label style="color:#fff;flex:0 1 180px">Finish time<input type="time" id="clk-end"></label><button class="p" id="clk-fixb" style="background:#fff;color:var(--acc);border-color:#fff">Clock out at this time</button></div></div>
         <form class="card" id="f">
           <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h2 id="f-title" style="margin:0">Log work</h2>
             <div class="seg" id="f-kind"><button type="button" data-k="labour" class="on">Hours</button><button type="button" data-k="fixed">Fixed</button><button type="button" data-k="other">Other item</button><button type="button" data-k="expense">Reimburse</button></div></div>
@@ -213,10 +214,12 @@ td.n,th.n{text-align:right;white-space:nowrap}
       <div class="row"><label>BSB<input id="s-bsb"></label><label>Account no.<input id="s-acct"></label><label>Account name<input id="s-acctname"></label></div>
       <div class="row w"><label>Payment reference (use {number} and {company})<input id="s-ref" placeholder="{number} {company}"></label></div>
       <h3 style="margin-top:18px">Invoice numbering</h3>
-      <div class="row"><label>Prefix<input id="s-prefix" placeholder="INV-"></label><label>Next number<input type="number" id="s-next" min="1"></label><label>Days until due<input type="number" id="s-due" min="0"></label><label>GST %<input type="number" id="s-gst" min="0" step="0.1" placeholder="0"></label></div>
+      <div class="row"><label>Prefix<input id="s-prefix" placeholder="INV-"></label><label>Next number<input type="number" id="s-next" min="1"></label><label>Days until due<input type="number" id="s-due" min="0"></label></div>
+      <h3 style="margin-top:18px">GST and reminders</h3>
+      <div class="row w"><label>GST<select id="s-gst"><option value="0">Not registered for GST</option><option value="10">Registered for GST (add 10%, “Tax Invoice”)</option></select></label><label>Remind me to clock out after (hours)<input type="number" id="s-remind" min="1" max="24" step="0.5" placeholder="10"></label></div>
       <div class="acts"><button class="p">Save details</button><span class="mute" id="s-note"></span></div>
-      <h3 style="margin-top:24px">Backup</h3><p class="mute" id="bk-note" hidden>Everything is saved on this device only. Download a backup now and then, and restore it on a new phone. Receipt photos are not in the backup.</p>
-      <div class="acts"><button type="button" id="bk-out">Download backup</button><label style="display:inline-block">Restore from backup<input type="file" id="bk-in" accept=".json,application/json"></label></div>
+      <h3 style="margin-top:24px">Backup</h3><p class="mute" id="bk-note" hidden>Everything is saved on this phone only. Back up now and then: on a phone you can save the file straight to Google Drive, iCloud or Files. To move to a new phone, restore that file there. Receipt photos are included.</p>
+      <div class="acts"><button type="button" id="bk-out">Back up now</button><label style="display:inline-block">Restore from backup<input type="file" id="bk-in" accept=".json,application/json"></label></div>
     </form>
   </section>
 </main>
@@ -228,6 +231,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
     <div>
       <div class="card">
         <div class="row c3 f2"><label>Invoice no.<input id="e-number"></label><label>Date<input type="date" id="e-date"></label><label>Due<input type="date" id="e-due"></label></div>
+        <label class="minc" style="margin-top:0;margin-bottom:4px"><input type="checkbox" id="e-gst"> Add GST (10%). This makes it a Tax Invoice.</label>
         <div class="row"><label>Paid to date ($)<input type="number" step="0.01" id="e-paid"></label><label>Status<select id="e-status"><option value="unpaid">Unpaid</option><option value="paid">Paid</option></select></label></div>
         <div class="row w"><label>Bill to (name, then address lines)<textarea id="e-to" rows="4"></textarea></label><label>Their ABN / Tax ID<input id="e-totax"></label></div>
         <div class="row w"><label>From (name, then address lines)<textarea id="e-from" rows="4"></textarea></label><label>Your ABN / Tax ID<input id="e-fromtax"></label></div>
@@ -251,6 +255,10 @@ td.n,th.n{text-align:right;white-space:nowrap}
 <div class="modal" id="imp"><div class="box small" style="max-width:520px;margin-top:12vh"><h2>Add a shared company?</h2><p class="mute" style="margin-top:-4px">Someone sent you this company's details for Subbie Book.</p>
   <div id="imp-d" style="white-space:pre-line;background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:10px 12px"></div><p class="mute" id="imp-dup" hidden></p>
   <div class="acts"><button class="p" id="imp-y">Add company</button><button id="imp-n">No thanks</button></div></div></div>
+<div class="modal" id="rs"><div class="box small" style="max-width:520px;margin-top:12vh"><h2>Restore backup</h2><p id="rs-t" class="mute" style="margin-top:-4px"></p>
+  <div style="display:grid;gap:10px;margin-top:12px"><button class="p" id="rs-merge">Merge with what's here</button><p class="mute" style="margin:-4px 0 4px">Adds anything new from the file. Where both have the same item, the most recently changed one wins. Use this to bring two devices together.</p>
+  <button id="rs-replace">Replace everything here</button><p class="mute" style="margin:-4px 0 4px">Makes this device an exact copy of the file. Anything only on this device is removed.</p>
+  <button class="x" id="rs-x">Cancel</button></div></div></div>
 <div class="modal" id="ask"><div class="box small"><p id="ask-t" style="margin-top:0"></p><div class="acts"><button class="p" id="ask-y">Yes</button><button id="ask-n">Cancel</button></div></div></div>
 <div id="toast" role="status"></div>
 
@@ -286,7 +294,7 @@ const LK='worklog-invoices-v1';
 function saveLocal(){try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}}
 function useLocal(msg){if(local)return;local=true;try{Object.assign(S,JSON.parse(localStorage.getItem(LK)||'{}'))}catch(e){}
   $('#warn').innerHTML='<div class="banner">'+esc(msg)+'</div>';COLS.forEach(c=>loaded.add(c));render()}
-async function put(col,id,obj){obj={...obj,id};S[col]={...S[col],[id]:obj};
+async function put(col,id,obj,keepUpd){obj={...obj,id};if(!keepUpd)obj.upd=Date.now();S[col]={...S[col],[id]:obj};
   if(db){try{await db.doc(col+'/'+id).set(obj)}catch(e){toast('Could not save: '+(e.message||e.code||e))}}else saveLocal();render()}
 async function del(col,id){const o={...S[col]};delete o[id];S[col]=o;
   if(db){try{await db.doc(col+'/'+id).delete()}catch(e){toast('Could not delete: '+(e.message||e.code||e))}}else saveLocal();render()}
@@ -411,14 +419,24 @@ $('#f').addEventListener('submit',async ev=>{ev.preventDefault();
 /* ---------- clock ---------- */
 const nowT=()=>{const d=new Date();return p2(d.getHours())+':'+p2(d.getMinutes())};
 const brkNow=c=>(+c.brk||0)+(c.breakAt?Math.round((Date.now()-c.breakAt)/60000):0);
+let notified='';
 function drawClock(){const c=S.config.clock;const on=c&&c.start;
   $('#clk-b').textContent=on?'Clock out now':'Clock in now';$('#brk-b').hidden=!on;
-  if(!on){$('#clk-t').textContent='Not clocked in';$('#clk-s').textContent='Pick a company and site below, then clock in when you start.';return}
+  const card=$('.clock');const late0=card.classList.contains('late');
+  if(!on){card.classList.remove('late');$('#clk-fix').hidden=true;$('#clk-t').textContent='Not clocked in';$('#clk-s').textContent='Pick a company and site below, then clock in when you start.';return}
   $('#brk-b').textContent=c.breakAt?'End break':'Start break';
-  const st=pd(c.date);const[h,m]=c.start.split(':').map(Number);st.setHours(h,m);const b=brkNow(c);const mm=Math.max(0,Math.round((Date.now()-st)/60000)-b);
-  $('#clk-t').textContent=(c.breakAt?'On break · ':'On the clock ')+Math.floor(mm/60)+'h '+p2(mm%60)+'m worked';
-  $('#clk-s').textContent='Since '+hhmm(c.start)+' at '+(c.site||'site not set')+', '+cname(c.clientId)+(b?' · '+b+' min break'+(c.breakAt?' so far':''):'')}
-setInterval(drawClock,30000);
+  const st=pd(c.date);const[h,m]=c.start.split(':').map(Number);st.setHours(h,m);const b=brkNow(c);const el=Math.max(0,Math.round((Date.now()-st)/60000));const mm=Math.max(0,el-b);
+  const lim=(+me().remind||10)*60,late=el>=lim;card.classList.toggle('late',late);$('#clk-fix').hidden=!late;
+  if(late&&!late0){const f=new Date(st.getTime()+lim*60000);$('#clk-end').value=p2(f.getHours())+':'+p2(f.getMinutes())}
+  $('#clk-t').textContent=late?'Still clocked in? '+Math.floor(el/60)+'h '+p2(el%60)+'m since you started':(c.breakAt?'On break · ':'On the clock ')+Math.floor(mm/60)+'h '+p2(mm%60)+'m worked';
+  const where=' at '+(c.site||'site not set')+', '+cname(c.clientId);$('#brk-b').hidden=late;
+  $('#clk-s').textContent=late?'You clocked in at '+hhmm(c.start)+(c.date!==today()?' on '+fd(c.date):'')+where+'. If you forgot to clock out, set your real finish time below.':'Since '+hhmm(c.start)+where+(b?' · '+b+' min break'+(c.breakAt?' so far':''):'');
+  const key=c.date+c.start;if(late&&notified!==key&&!HOSTED&&'Notification'in window&&Notification.permission==='granted'){notified=key;const msg={body:'You clocked in at '+hhmm(c.start)+' at '+(c.site||cname(c.clientId))+'. Tap to clock out.',icon:'icon-192.png',tag:'clockout'};
+    navigator.serviceWorker?.getRegistration().then(r=>r?r.showNotification('Still clocked in?',msg):new Notification('Still clocked in?',msg)).catch(()=>{})}}
+setInterval(drawClock,30000);addEventListener('visibilitychange',()=>{if(!document.hidden)drawClock()});
+$('#clk-fixb').onclick=async()=>{const c=S.config.clock;if(!c)return;const end=$('#clk-end').value;if(!end){toast('Pick your finish time.');return}
+  resetForm();setKind('labour');$('#f-date').value=c.date;$('#f-client').value=c.clientId||'';$('#f-client').dataset.touched=1;$('#f-site').value=c.site||'';$('#f-start').value=c.start;$('#f-end').value=end;$('#f-brk').value=c.breakAt?(+c.brk||0):brkNow(c);calc('client');
+  await del('config','clock');toast('Check the times, then save the entry.');$('#f').scrollIntoView({behavior:'smooth',block:'start'})};
 $('#brk-b').onclick=async()=>{const c=S.config.clock;if(!c)return;
   if(c.breakAt){const b=brkNow(c);await put('config','clock',{...c,brk:b,breakAt:null});toast('Break ended · '+b+' min total')}
   else{await put('config','clock',{...c,breakAt:Date.now()});toast('Break started at '+hhmm(nowT()))}};
@@ -426,6 +444,7 @@ $('#clk-b').onclick=async()=>{const c=S.config.clock;
   if(c&&c.start){resetForm();setKind('labour');$('#f-date').value=c.date;$('#f-client').value=c.clientId||'';$('#f-client').dataset.touched=1;$('#f-site').value=c.site||'';$('#f-start').value=c.start;$('#f-end').value=nowT();$('#f-brk').value=brkNow(c);calc('client');
     await del('config','clock');toast('Check the times, then save the entry.');$('#f-save').focus();return}
   if(!$('#f-client').value){toast('Select a company first.');$('#f-client').focus();return}
+  if(!HOSTED&&'Notification'in window&&Notification.permission==='default')Notification.requestPermission().catch(()=>{});
   await put('config','clock',{date:today(),start:nowT(),clientId:$('#f-client').value,site:$('#f-site').value.trim()});toast('Clocked in at '+hhmm(nowT()))};
 
 /* ---------- week + lists ---------- */
@@ -472,7 +491,7 @@ function drawPick(){if(!$('#n-client').value){$('#n-pick').innerHTML='<p class="
 function sumPick(){const ids=$$('#n-pick input:checked').map(i=>i.value);const t=ids.reduce((a,id)=>a+amt(S.entries[id]||{}),0);
   $('#n-sum').textContent=ids.length?ids.length+' line'+(ids.length>1?'s':'')+', '+money(t):'';$('#n-go').disabled=!ids.length}
 $('#n-pick').addEventListener('change',sumPick);['n-client','n-from','n-to'].forEach(i=>$('#'+i).addEventListener('input',drawPick));
-function nextNumber(){const m=me();return(m.prefix??'INV-')+(+m.next||1)}
+function nextNumber(){const m=me();return(m.prefix||'INV-')+(+m.next||1)}
 function addDays(s,n){const d=pd(s);d.setDate(d.getDate()+(+n||0));return ymd(d)}
 function newInvoice(cid,es){const m=me(),c=client(cid);const date=today();
   return{id:uid(),number:nextNumber(),date,due:addDays(date,m.due||0),clientId:cid||'',status:'unpaid',paid:0,gst:+m.gst||0,
@@ -498,7 +517,7 @@ $('#e-addwork').onclick=()=>{const have=new Set(D.lines.map(l=>l.entryId));const
   if(!es.length){toast('No other uninvoiced work for this company.');return}es.forEach(e=>D.lines.push({date:e.date,desc:e.desc,qty:e.qty,rate:e.rate,entryId:e.id,receiptId:e.receiptId||null}));drawLines();preview();toast('Added '+es.length+' line'+(es.length>1?'s':''))};
 const EF={'e-number':'number','e-date':'date','e-due':'due','e-paid':'paid','e-status':'status','e-to':'to','e-totax':'toTax','e-from':'from','e-fromtax':'fromTax'};
 for(const k in EF)$('#'+k).addEventListener('input',e=>{if(!D)return;D[EF[k]]=k==='e-paid'?(+e.target.value||0):e.target.value;preview()});
-$('#e-close').onclick=closeEditor;$('#e-rcpt').onchange=e=>{D.attachReceipts=e.target.checked};$('#rc-x').onclick=()=>$('#rc').classList.remove('on');
+$('#e-close').onclick=closeEditor;$('#e-gst').onchange=e=>{D.gst=e.target.checked?10:0;preview()};$('#e-rcpt').onchange=e=>{D.attachReceipts=e.target.checked};$('#rc-x').onclick=()=>$('#rc').classList.remove('on');
 async function saveEditor(){const inv={...D};const isNew=inv.isNew;delete inv.isNew;
   inv.lines=inv.lines.map(l=>({...l,qty:r2(l.qty),rate:r2(l.rate)}));
   if(isNew){const m=me();const n=String(inv.number).match(/(\d+)\s*$/);const nn=n?+n[1]+1:(+m.next||1)+1;if(nn>(+m.next||0))await put('config','me',{...m,next:nn})}
@@ -521,20 +540,20 @@ $('#m-x').onclick=()=>$('#mail').classList.remove('on');
 
 function payLines(inv){const m=me();const ref=(m.ref||'{number} {company}').replace('{number}',inv.number).replace('{company}',lines(inv.to)[0]||'');
   return['Payment Details:',m.bsb&&'BSB: '+m.bsb,m.acct&&'Account No.: '+m.acct,m.acctName&&'Account Name: '+m.acctName,'Reference: '+ref].filter(Boolean)}
-function preview(){if(!D)return;$('#e-rcpt-row').hidden=!D.lines.some(l=>l.receiptId);$('#e-rcpt').checked=D.attachReceipts!==false;const m=me(),t=invTotals(D);const fl=lines(D.from),tl=lines(D.to);
-  $('#e-prev').innerHTML='<div class="hd"><h4>Invoice</h4><span></span><div class="lg">'+(m.logo?'<img alt="" src="'+esc(m.logo)+'">':'')+'</div></div>'
+function preview(){if(!D)return;$('#e-gst').checked=+D.gst>0;$('#e-rcpt-row').hidden=!D.lines.some(l=>l.receiptId);$('#e-rcpt').checked=D.attachReceipts!==false;const m=me(),t=invTotals(D);const fl=lines(D.from),tl=lines(D.to);
+  $('#e-prev').innerHTML='<div class="hd"><h4>'+(+D.gst>0?'Tax Invoice':'Invoice')+'</h4><span></span><div class="lg">'+(m.logo?'<img alt="" src="'+esc(m.logo)+'">':'')+'</div></div>'
    +'<div class="hd"><div><b>From</b><br><br>'+fl.map(esc).join('<br>')+(D.fromTax?'<br>Tax ID: '+esc(D.fromTax):'')+'</div><div><b>Invoice No.</b><br>'+esc(D.number)+'<br><br><b>Date</b><br>'+esc(fd(D.date))+'<br><br><b>Invoice Due</b><br>'+esc(fd(D.due))+'</div><span></span></div>'
    +'<div style="margin-top:14px"><b>To</b><br><br>'+tl.map(esc).join('<br>')+(D.toTax?'<br>Tax ID: '+esc(D.toTax):'')+'</div>'
    +'<table><thead><tr><th>Description</th><th class="n">Quantity</th><th class="n">Rate</th><th class="n">Amount</th></tr></thead><tbody>'
    +D.lines.map(l=>'<tr><td><span class="pill">'+esc(fd(l.date))+'</span><br>'+esc(l.desc).replace(/\n/g,'<br>')+'</td><td class="n">'+esc(qtyS(l.qty))+'</td><td class="n">'+num(l.rate)+'</td><td class="n">'+money((+l.qty||0)*(+l.rate||0))+'</td></tr>').join('')+'</tbody></table>'
-   +'<div class="tot"><div><span>Sub Total</span><span>'+num(t.sub)+'</span></div>'+(t.gst?'<div><span>GST '+esc(D.gst)+'%</span><span>'+num(t.gst)+'</span></div>':'')+'<div><b>Total</b><b>'+money(t.total)+'</b></div><div><b>Paid to Date</b><b>'+money(D.paid)+'</b></div><div class="bal"><div>Balance</div><p>'+money(t.bal)+'</p></div></div>'
+   +'<div class="tot"><div><span>Sub Total</span><span>'+num(t.sub)+'</span></div>'+(t.gst?'<div><span>GST '+esc(D.gst)+'%</span><span>'+num(t.gst)+'</span></div>':'')+'<div><b>Total'+(t.gst?' (incl. GST)':'')+'</b><b>'+money(t.total)+'</b></div><div><b>Paid to Date</b><b>'+money(D.paid)+'</b></div><div class="bal"><div>Balance</div><p>'+money(t.bal)+'</p></div></div>'
    +'<div class="ft">'+(m.email?'Email: '+esc(m.email)+'\n\n':'')+payLines(D).map(esc).join('\n')+'</div>'+((n=>n&&D.attachReceipts!==false?'<p style="margin-top:16px;color:#888">+ '+n+' receipt page'+(n>1?'s':'')+' at the end</p>':'')(D.lines.filter(l=>l.receiptId).length))}
 
 /* ---------- PDF ---------- */
 function imgSize(src){return new Promise(r=>{const i=new Image();i.onload=()=>r([i.naturalWidth,i.naturalHeight]);i.onerror=()=>r(null);i.src=src})}
 async function buildPdf(inv){const{jsPDF}=window.jspdf;const d=new jsPDF({unit:'pt',format:'a4'});const m=me(),t=invTotals(inv);
   const L=36,R=559,MX=282,BOT=800;const grey=()=>d.setDrawColor(221,221,221);
-  d.setTextColor(17,17,17);d.setFont('helvetica','bold');d.setFontSize(24);d.text('Invoice',L,56);
+  d.setTextColor(17,17,17);d.setFont('helvetica','bold');d.setFontSize(24);d.text(+inv.gst>0?'Tax Invoice':'Invoice',L,56);
   if(m.logo){const s=await imgSize(m.logo);if(s){const sc=Math.min(150/s[0],60/s[1]);const w=s[0]*sc,h=s[1]*sc;try{d.addImage(m.logo,m.logo.includes('image/png')?'PNG':'JPEG',R-w,30,w,h)}catch(e){}}}
   d.setFontSize(8.5);d.text('From',L,100);d.text('Invoice No.',219,100);d.text('Date',219,133);d.text('Invoice Due',219,166);
   d.setFont('helvetica','normal');d.text(String(inv.number),219,111);d.text(fd(inv.date),219,144);d.text(fd(inv.due),219,177);
@@ -548,7 +567,7 @@ async function buildPdf(inv){const{jsPDF}=window.jspdf;const d=new jsPDF({unit:'
     d.setFillColor(238,238,238);d.roundedRect(L,y+8,62,15,2,2,'F');d.setTextColor(110,110,110);d.text(fd(l.date),L+31,y+18.5,{align:'center'});d.setTextColor(17,17,17);
     d.text(qtyS(l.qty),340,y+16,{align:'right'});d.text(num(l.rate),440,y+16,{align:'right'});d.text(money((+l.qty||0)*(+l.rate||0)),R,y+16,{align:'right'});
     dl.forEach((x,i)=>d.text(x,L,y+38+i*11));y+=h;grey();d.line(L,y,R,y)}
-  const rows=[['Sub Total',num(t.sub),0],...(t.gst?[['GST '+inv.gst+'%',num(t.gst),0]]:[]),['Total',money(t.total),1],['Paid to Date',money(inv.paid||0),1]];
+  const rows=[['Sub Total',num(t.sub),0],...(t.gst?[['GST '+inv.gst+'%',num(t.gst),0]]:[]),['Total'+(t.gst?' (incl. GST)':''),money(t.total),1],['Paid to Date',money(inv.paid||0),1]];
   if(y+rows.length*26+90>BOT){d.addPage();y=50}
   rows.forEach(([a,b,bold])=>{d.setFont('helvetica',bold?'bold':'normal');d.text(a,MX+4,y+17);d.text(b,R-6,y+17,{align:'right'});y+=26;grey();d.line(MX,y,R,y)});
   y+=8;d.setFillColor(229,85,90);d.setDrawColor(229,85,90);d.roundedRect(MX,y,R-MX,56,2,2,'S');d.rect(MX,y,R-MX,26,'F');d.setTextColor(255,255,255);d.setFont('helvetica','normal');d.text('Balance',(MX+R)/2,y+16,{align:'center'});
@@ -584,11 +603,11 @@ $('#cf').addEventListener('submit',async e=>{e.preventDefault();const id=cEdit||
   toast('Saved '+$('#c-name').value.trim());resetCf();if(!$('#f-client').value){$('#f-client').value=id}});
 
 /* ---------- details ---------- */
-const SF={'s-name':'name','s-addr':'address','s-tax':'taxId','s-email':'email','s-bsb':'bsb','s-acct':'acct','s-acctname':'acctName','s-ref':'ref','s-prefix':'prefix','s-next':'next','s-due':'due','s-gst':'gst'};
+const SF={'s-name':'name','s-addr':'address','s-tax':'taxId','s-email':'email','s-bsb':'bsb','s-acct':'acct','s-acctname':'acctName','s-ref':'ref','s-prefix':'prefix','s-next':'next','s-due':'due','s-gst':'gst','s-remind':'remind'};
 let sDirty=false;$('#sf').addEventListener('input',()=>sDirty=true);
-function fillDetails(force){if(sDirty&&!force)return;const m=me();for(const k in SF)$('#'+k).value=m[SF[k]]??'';drawLogo()}
+function fillDetails(force){if(sDirty&&!force)return;const m=me();for(const k in SF)$('#'+k).value=m[SF[k]]??(k==='s-gst'?'0':'');drawLogo()}
 function drawLogo(){const l=me().logo;$('#s-logo-i').hidden=!l;$('#s-logo-x').hidden=!l;if(l)$('#s-logo-i').src=l}
-$('#sf').addEventListener('submit',async e=>{e.preventDefault();const m={...me()};for(const k in SF){const v=$('#'+k).value;m[SF[k]]=['next','due','gst'].includes(SF[k])?(+v||0):v.trim()}
+$('#sf').addEventListener('submit',async e=>{e.preventDefault();const m={...me()};for(const k in SF){const v=$('#'+k).value;m[SF[k]]=['next','due','gst','remind'].includes(SF[k])?(+v||0):v.trim()}
   await put('config','me',m);sDirty=false;toast('Details saved')});
 $('#s-logo').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
   const url=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});
@@ -598,10 +617,27 @@ $('#s-logo').addEventListener('change',async e=>{const f=e.target.files[0];if(!f
   let out=c.toDataURL('image/png');if(out.length>150000){const c2=document.createElement('canvas');c2.width=c.width;c2.height=c.height;const x=c2.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(c,0,0);out=c2.toDataURL('image/jpeg',.85)}
   await put('config','me',{...me(),logo:out});e.target.value='';drawLogo();toast('Logo added to your invoices')});
 $('#s-logo-x').onclick=async()=>{const m={...me()};delete m.logo;await put('config','me',m);drawLogo()};
-$('#bk-out').onclick=()=>saveFile('subbie-book-backup-'+today()+'.json',new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));
+const blobToURL=b=>new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result);f.readAsDataURL(b)});
+$('#bk-out').onclick=async()=>{const out={app:'Subbie Book',saved:new Date().toISOString(),...JSON.parse(JSON.stringify(S)),receipts:{}};
+  if(!HOSTED)for(const e of Object.values(S.entries))if(e.receiptId?.startsWith('i:')){try{const b=await receiptBlob(e.receiptId);if(b)out.receipts[e.receiptId]=await blobToURL(b)}catch(x){}}
+  await saveFile('subbie-book-backup-'+today()+'.json',new Blob([JSON.stringify(out)],{type:'application/json'}));
+  await put('config','meta',{...(S.config.meta||{}),lastBackup:Date.now()})};
 $('#bk-in').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;let j;try{j=JSON.parse(await f.text())}catch(x){toast('That file is not a backup from this page.');return}
-  if(!await ask('Restore this backup? Matching items are overwritten, others are kept.'))return;
-  for(const c of COLS)for(const[id,o]of Object.entries(j[c]||{}))if(o&&typeof o==='object')await put(c,id,o);e.target.value='';toast('Backup restored')});
+  if(!COLS.some(c=>j[c]&&typeof j[c]==='object')){toast('That file is not a Subbie Book backup.');e.target.value='';return}
+  const cnt=c=>Object.keys(j[c]||{}).length;$('#rs-t').textContent='The file has '+cnt('entries')+' entries, '+cnt('invoices')+' invoices and '+cnt('clients')+(cnt('clients')===1?' company':' companies')+(j.saved?', saved '+fd(ymd(new Date(j.saved))):'')+'.';
+  const mode=await new Promise(ok=>{$('#rs').classList.add('on');const done=v=>{$('#rs').classList.remove('on');ok(v)};$('#rs-merge').onclick=()=>done('merge');$('#rs-replace').onclick=()=>done('replace');$('#rs-x').onclick=()=>done(null)});
+  if(!mode){e.target.value='';return}
+  if(mode==='replace'){if(!await ask('Replace everything on this device with the backup? This cannot be undone.')){e.target.value='';return}
+    for(const c of COLS)for(const id of Object.keys(S[c]))if(!(j[c]||{})[id])await del(c,id)}
+  for(const c of COLS)for(const[id,o]of Object.entries(j[c]||{})){if(!o||typeof o!=='object')continue;const cur=S[c][id];
+    if(mode==='merge'&&cur&&(+cur.upd||0)>(+o.upd||0))continue;await put(c,id,o,true)}
+  let n=0;if(!HOSTED)for(const[ref,url]of Object.entries(j.receipts||{}))if(ref.startsWith('i:')&&String(url).startsWith('data:image/')){try{const b=await(await fetch(url)).blob();await idbDo('readwrite',s=>s.put(b,ref.slice(2)));n++}catch(x){}}
+  e.target.value='';toast('Backup restored'+(n?' with '+n+' receipt photo'+(n>1?'s':''):''))});
+function drawBackupNudge(){if(HOSTED)return;const w=$('#warn');const last=S.config.meta?.lastBackup||0,n=Object.keys(S.entries).length;
+  let snooze=0;try{snooze=+sessionStorage.getItem('bk-snooze')||0}catch(e){}
+  const show=n>=3&&Date.now()-last>14*864e5&&!snooze;if(!show){if(w.dataset.k==='bk'){w.innerHTML='';w.dataset.k=''}return}if(w.dataset.k==='bk')return;w.dataset.k='bk';
+  w.innerHTML='<div class="banner" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><span>'+(last?'Your last backup was '+Math.floor((Date.now()-last)/864e5)+' days ago.':'You haven\'t backed up yet.')+' Your work is only on this phone, so save a copy to Drive or Files.</span><span><button class="sm" id="bk-now">Back up now</button> <button class="sm x" style="color:#fff" id="bk-later">Later</button></span></div>';
+  $('#bk-now').onclick=()=>$('#bk-out').click();$('#bk-later').onclick=()=>{try{sessionStorage.setItem('bk-snooze','1')}catch(e){}w.innerHTML='';w.dataset.k=''}}
 
 /* ---------- render ---------- */
 function drawStart(){const st=[[!!me().name,'#details','Add your details','name, ABN and bank details for your invoices'],[clientsSorted().length>0,'#clients','Add a company you work for','their address and your rates'],[Object.keys(S.entries).length>0,'#log','Log your first shift','clock in, or type your start and finish']];
@@ -630,7 +666,7 @@ function checkImport(){const q=new URLSearchParams(location.search).get('company
 function endImport(){$('#imp').classList.remove('on');impData=null;history.replaceState(null,'',location.pathname+location.hash)}
 $('#imp-n').onclick=endImport;
 $('#imp-y').onclick=async()=>{if(!impData)return;const d=impData;await put('clients',uid(),d);toast(d.name+' added to your companies');endImport();location.hash='clients'};
-function render(){drawStart();
+function render(){drawStart();drawBackupNudge();
   keepSel($('#f-client'),()=>clientOpts($('#f-client')));keepSel($('#l-client'),()=>clientOpts($('#l-client'),true));keepSel($('#n-client'),()=>clientOpts($('#n-client')));
   const dc=me().defaultClient;if(dc&&S.clients[dc])['#f-client','#n-client'].forEach(s=>{if(!$(s).dataset.touched&&!(s==='#f-client'&&editing))$(s).value=dc});
   if(!editing&&!$('#f-rate').value&&$('#f-client').value)calc('client');

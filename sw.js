@@ -1,5 +1,5 @@
 // Offline support: keeps the app working with no signal on site.
-const CACHE = 'subbie-v2';
+const CACHE = 'subbie-v3';
 const SHELL = ['./', 'index.html', 'jspdf.umd.min.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -21,4 +21,9 @@ self.addEventListener('fetch', e => {
     if (r.ok || r.type === 'opaque') { const c = r.clone(); caches.open(CACHE).then(x => x.put(req, c)); }
     return r;
   })));
+});
+// Tapping the "Still clocked in?" reminder opens the app.
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then(ws => ws.length ? ws[0].focus() : self.clients.openWindow('./#log')));
 });
