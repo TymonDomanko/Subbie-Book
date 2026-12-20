@@ -2,7 +2,7 @@
 
 A simple work log and invoicing app for subcontractors. It runs in the browser and you can install it on your phone.
 
-**Open it:** https://tymondomanko.github.io/subbie-book/
+**Open it:** https://tymondomanko.github.io/Subbie-Book/
 
 ## What it does
 
