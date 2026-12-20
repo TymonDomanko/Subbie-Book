@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Subbie Book</title>
+<meta name="claude:search" content="Subbie Book, a personal work log and invoicing tool for a subcontractor. Log the hours worked each day with the company and site, clock in and out, keep a client list with weekday, Saturday and Sunday rates, then turn uninvoiced work into editable invoices and download them as PDF. Deep blue header band with white panels, like a timesheet and invoice generator.">
+<meta name="theme-color" content="#0b1f4b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Subbie Book">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1f7,#070f26);--panel:light-dark(#fff,#0f1b3d);--ink:light-dark(#0b1f4b,#e9edf7);--mute:light-dark(#5b6782,#9aa6c4);--line:light-dark(#dde2ec,#22305a);--band:#0b1f4b;--acc:#e0115f;--soft:light-dark(#f5f7fb,#13224a);--ok:light-dark(#0b7a4b,#4fd69a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.1;margin:0}
+h2{font-size:22px;margin-bottom:12px}h3{font-size:17px}
+header{background:var(--band);color:#fff;padding-top:env(safe-area-inset-top)}
+.wrap{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;padding-top:22px}
+.top h1{font-size:clamp(28px,4vw,42px)}
+.top p{margin:4px 0 0;color:#b9c4e0}
+nav{display:flex;gap:4px;margin-top:18px;overflow-x:auto}
+nav a{color:#c9d2ea;text-decoration:none;padding:12px 16px;border-radius:10px 10px 0 0;font-weight:500;white-space:nowrap}
+nav a.on{background:var(--bg);color:var(--ink)}
+main{padding:20px 0 60px}
+section.v{display:none}section.v.on{display:block}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.stack-v>*+*{margin-top:18px}
+label{display:block;font-size:13px;color:var(--mute);font-weight:500}
+input,select,textarea{display:block;width:100%;margin-top:4px;font:inherit;font-size:16px;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:9px 10px;min-height:44px}
+textarea{resize:vertical;min-height:64px}
+input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:10px}
+.row.w{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+button{font:inherit;font-weight:500;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button.p{background:var(--acc);border-color:var(--acc);color:#fff}
+button.sm{min-height:36px;padding:0 10px;font-size:14px}
+button.x{border-color:transparent;background:transparent;color:var(--mute)}
+button:disabled{opacity:.5;cursor:default}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0}.seg button.on{background:var(--band);color:#fff}
+.mute{color:var(--mute);font-size:14px}
+.big{font:700 34px/1 "Red Hat Display",sans-serif}
+.clock{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--band);color:#fff;border-radius:14px;padding:16px 18px}
+.clock .mute{color:#b9c4e0}
+.bars>div{display:grid;grid-template-columns:3.2em minmax(0,1fr) 4.5em;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.bars i{display:block;height:14px;border-radius:7px;background:var(--acc)}
+.bars span:last-child{text-align:right}
+.bars .today{font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:500;border-bottom:1px solid var(--line);padding:8px 6px}
+td{border-bottom:1px solid var(--line);padding:9px 6px;vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap}
+.chip{display:inline-block;font-size:12px;font-weight:700;border-radius:20px;padding:2px 9px;background:var(--soft);color:var(--mute);white-space:nowrap}
+.chip.due{background:light-dark(#fde3ec,#4a1028);color:var(--acc)}.chip.paid{background:light-dark(#dff3ea,#0f3a2a);color:var(--ok)}
+.day{margin-top:14px}.day h3{font-size:15px;color:var(--mute);margin-bottom:4px}
+.ent{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:10px 0;border-top:1px solid var(--line)}
+.ent .r{text-align:right;white-space:nowrap}
+.ent .d{font-weight:500}
+.sum{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);align-items:center}
+.pick{max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:10px}
+.pick label{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px;border-bottom:1px solid var(--line);color:var(--ink);font-size:15px;font-weight:400}
+.pick input{width:20px;min-height:20px;margin:2px 0 0}
+.banner{background:var(--acc);color:#fff;padding:10px 16px;border-radius:10px;margin-bottom:14px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--band);color:#fff;padding:12px 18px;border-radius:10px;display:none;z-index:50;max-width:90vw}
+.modal{position:fixed;inset:0;background:rgba(5,10,30,.55);display:none;z-index:40;overflow:auto;padding:16px}
+.modal.on{display:block}
+.modal .box{background:var(--bg);border-radius:16px;max-width:1240px;margin:0 auto;padding:18px}
+.modal .box.small{max-width:420px;margin-top:20vh;background:var(--panel)}
+.edgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:12px}
+@media(max-width:960px){.edgrid{grid-template-columns:minmax(0,1fr)}}
+.ln{border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px;background:var(--panel)}
+.ln .row{margin-top:6px}
+.paper{background:#fff;color:#111;font:11px/1.35 Helvetica,Arial,sans-serif;padding:28px;border-radius:6px;box-shadow:0 4px 20px rgba(0,0,0,.15);overflow:hidden}
+.paper h4{font-size:24px;margin:0 0 20px}
+.paper b{font-weight:700}
+.paper .hd{display:grid;grid-template-columns:1fr 1fr auto;gap:12px}
+.paper .lg img{max-width:150px;max-height:70px}
+.paper .pill{display:inline-block;background:#eee;color:#666;padding:3px 10px;border-radius:3px;margin-bottom:6px}
+.paper table{font-size:11px;margin-top:18px}.paper th{color:#111;font-weight:700;border-bottom:1px solid #ccc}.paper td{border-bottom:1px solid #ddd}
+.paper .tot{margin-left:auto;width:50%}.paper .tot>div{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #ddd}
+.paper .tot>.bal{display:block;padding:0;border:1px solid #e5555a;border-radius:3px;margin-top:8px}.paper .bal div{background:#e5555a;color:#fff;text-align:center;padding:6px}.paper .bal p{margin:0;text-align:right;padding:8px;font-weight:700}
+.paper .ft{margin-top:20px;white-space:pre-line}
+.minc{display:flex;gap:10px;align-items:center;margin-top:10px;font-size:15px;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:8px 12px}.minc input{width:20px;min-height:20px;margin:0;flex:none}
+@keyframes fl{from{box-shadow:0 0 0 3px var(--acc)}to{box-shadow:0 0 0 3px transparent}}.flash{animation:fl 1.6s ease-out}
+.logo{display:flex;gap:12px;align-items:center;margin-top:10px}.logo img{max-height:60px;max-width:180px;background:#fff;padding:4px;border-radius:6px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){nav a,button{transition:background .15s}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top"><div><h1>Subbie Book</h1><p id="hello">Log your hours by company and site, then invoice them.</p></div><button id="install" class="p" hidden>Install app</button></div>
+  <p id="ios-tip" hidden style="margin:10px 0 0;color:#b9c4e0;font-size:14px">To install on iPhone: tap Share, then “Add to Home Screen”.</p>
+  <nav><a href="#log" data-v="log">Work log</a><a href="#invoices" data-v="invoices">Invoices</a><a href="#clients" data-v="clients">Clients</a><a href="#details" data-v="details">My details</a></nav>
+</div></header>
+<main class="wrap">
+  <div id="warn"></div>
+
+  <section class="v" id="v-log">
+    <div class="grid">
+      <div class="stack-v">
+        <div class="clock"><div><div id="clk-t" style="font:700 20px 'Red Hat Display'">Not clocked in</div><div class="mute" id="clk-s">Pick a company and site below, then clock in when you start.</div></div><div class="acts" style="margin:0"><button id="brk-b" hidden>Start break</button><button class="p" id="clk-b">Clock in now</button></div></div>
+        <form class="card" id="f">
+          <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h2 id="f-title" style="margin:0">Log work</h2>
+            <div class="seg" id="f-kind"><button type="button" data-k="labour" class="on">Hours</button><button type="button" data-k="other">Other item</button><button type="button" data-k="expense">Reimburse</button></div></div>
+          <div class="row"><label>Date<input type="date" id="f-date" required></label><label>Company<select id="f-client" required></select></label></div>
+          <div class="row w"><label><span id="f-site-l">Site / location</span><input id="f-site" placeholder="e.g. 1 Oxford St (Apex)"></label></div>
+          <div class="row lab"><label>Start<input type="time" id="f-start"></label><label>Finish<input type="time" id="f-end"></label><label>Break (min)<input type="number" id="f-brk" min="0" step="5" value="0"></label></div>
+          <div class="row"><label id="f-qty-w"><span id="f-qty-l">Hours</span><input type="number" id="f-qty" step="0.01" min="0"></label><label><span id="f-rate-l">Rate ($)</span><input type="number" id="f-rate" step="0.01" min="0" inputmode="decimal"></label><label id="f-amt-w">Amount<input id="f-amt" readonly tabindex="-1"></label></div>
+          <div class="row w" id="f-rc-row" hidden><label>Receipt photo (optional)<input type="file" id="f-receipt" accept="image/*"></label><div class="logo" style="margin:0"><img id="f-rc-img" alt="Receipt" hidden style="max-height:140px"><button type="button" class="sm x" id="f-rc-x" hidden>Remove receipt</button></div></div>
+          <div class="row" id="f-eve-row" hidden><label>Evening rate starts<input type="time" id="f-eve"></label><label>Evening rate ($)<input type="number" step="0.01" min="0" id="f-everate"></label></div>
+          <div class="minc" id="f-split" hidden></div>
+          <label class="minc" id="f-min-row" hidden><input type="checkbox" id="f-min" checked> <span id="f-min-t"></span></label>
+          <div class="row w"><label>Invoice line<textarea id="f-desc" rows="2" placeholder="Filled in for you from the day and site"></textarea></label></div>
+          <div class="acts"><button class="p" id="f-save">Save entry</button><button type="button" id="f-cancel" hidden>Cancel edit</button><span class="mute" id="f-note"></span></div>
+        </form>
+      </div>
+      <div class="stack-v">
+        <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0" id="wk-t">This week</h2><div><button class="sm" id="wk-p" aria-label="Previous week">‹</button> <button class="sm" id="wk-n" aria-label="Next week">›</button></div></div>
+          <div style="display:flex;gap:24px;margin:12px 0"><div><div class="big" id="wk-h">0</div><div class="mute">hours</div></div><div><div class="big" id="wk-m">$0</div><div class="mute">earned</div></div></div>
+          <div class="bars" id="wk-b"></div></div>
+        <div class="card"><h2>Not invoiced yet</h2><div id="un"></div></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:18px">
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:end"><h2 style="margin:0">All entries</h2>
+        <div class="row" style="margin:0;flex:1;max-width:520px"><label>Company<select id="l-client"></select></label><label>Month<input type="month" id="l-month"></label></div></div>
+      <div id="list"></div>
+    </div>
+  </section>
+
+  <section class="v" id="v-invoices">
+    <div class="grid">
+      <div class="card"><h2>Invoices</h2><div style="overflow-x:auto"><table class="stack"><thead><tr><th>No.</th><th>Company</th><th>Date</th><th class="n">Total</th><th>Status</th><th></th></tr></thead><tbody id="inv-list"></tbody></table></div><p class="mute" id="inv-empty"></p></div>
+      <div class="card"><h2>New invoice</h2>
+        <div class="row"><label>Company<select id="n-client"></select></label></div>
+        <div class="row"><label>From<input type="date" id="n-from"></label><label>To<input type="date" id="n-to"></label></div>
+        <div class="pick" id="n-pick"></div>
+        <div class="acts"><button class="p" id="n-go">Create invoice</button><button id="n-blank">Blank invoice</button><span class="mute" id="n-sum"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="v" id="v-clients">
+    <div class="grid">
+      <div class="card"><h2>Companies you work for</h2><div id="c-list"></div></div>
+      <form class="card" id="cf"><h2 id="cf-t">Add a company</h2>
+        <label>Name<input id="c-name" required></label>
+        <div class="row w"><label>Address (one line each)<textarea id="c-addr" rows="3"></textarea></label></div>
+        <div class="row"><label>ABN / Tax ID<input id="c-tax"></label><label>Email<input type="email" id="c-email"></label></div>
+        <div class="row"><label>Contact name<input id="c-contact"></label><label>Phone<input type="tel" id="c-phone"></label></div>
+        <div class="row w"><label>Notes<textarea id="c-notes" rows="3" placeholder="e.g. send invoices to accounts@…, ask for Sam on site"></textarea></label></div>
+        <div class="row"><label>Weekday rate<input type="number" step="0.01" id="c-rate"></label><label>Saturday rate<input type="number" step="0.01" id="c-sat" placeholder="same"></label><label>Sunday rate<input type="number" step="0.01" id="c-sun" placeholder="same"></label></div>
+        <div class="row"><label>Evening rate<input type="number" step="0.01" id="c-everate" placeholder="none"></label><label>Evening starts<input type="time" id="c-evestart"></label><label>Minimum call (hours)<input type="number" step="0.25" min="0" id="c-min" placeholder="none"></label></div>
+        <p class="mute" style="margin:6px 0 0">Evening rate applies Monday to Friday from that time. You can change the time on each shift.</p>
+        <div class="acts"><button class="p">Save company</button><button type="button" id="cf-x" hidden>Cancel</button></div>
+      </form>
+    </div>
+  </section>
+
+  <section class="v" id="v-details">
+    <form class="card" id="sf" style="max-width:860px"><h2>My details</h2><p class="mute" style="margin-top:-6px">These print on every new invoice.</p>
+      <div class="row w"><label>Name<input id="s-name"></label><label>ABN / Tax ID<input id="s-tax"></label></div>
+      <div class="row w"><label>Address (one line each)<textarea id="s-addr" rows="3"></textarea></label><label>Email<input type="email" id="s-email"></label></div>
+      <h3 style="margin-top:18px">Logo</h3>
+      <div class="logo"><img id="s-logo-i" alt="Your logo" hidden><input type="file" id="s-logo" accept="image/png,image/jpeg,image/webp,image/svg+xml" style="max-width:320px"><button type="button" class="sm" id="s-logo-x" hidden>Remove logo</button></div>
+      <h3 style="margin-top:18px">Payment details</h3>
+      <div class="row"><label>BSB<input id="s-bsb"></label><label>Account no.<input id="s-acct"></label><label>Account name<input id="s-acctname"></label></div>
+      <div class="row w"><label>Payment reference (use {number} and {company})<input id="s-ref" placeholder="{number} {company}"></label></div>
+      <h3 style="margin-top:18px">Invoice numbering</h3>
+      <div class="row"><label>Prefix<input id="s-prefix" placeholder="INV-"></label><label>Next number<input type="number" id="s-next" min="1"></label><label>Days until due<input type="number" id="s-due" min="0"></label><label>GST %<input type="number" id="s-gst" min="0" step="0.1" placeholder="0"></label></div>
+      <div class="acts"><button class="p">Save details</button><span class="mute" id="s-note"></span></div>
+      <h3 style="margin-top:24px">Backup</h3><p class="mute" id="bk-note" hidden>Everything is saved on this device only. Download a backup now and then, and restore it on a new phone. Receipt photos are not in the backup.</p>
+      <div class="acts"><button type="button" id="bk-out">Download backup</button><label style="display:inline-block">Restore from backup<input type="file" id="bk-in" accept=".json,application/json"></label></div>
+    </form>
+  </section>
+</main>
+
+<div class="modal" id="ed"><div class="box">
+  <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h2 style="margin:0" id="e-title">Edit invoice</h2>
+    <div class="acts" style="margin:0"><button class="p" id="e-save">Save</button><button id="e-pdf">Download PDF</button><button id="e-mail">Copy email text</button><button id="e-close">Close</button></div></div>
+  <div class="edgrid">
+    <div>
+      <div class="card">
+        <div class="row"><label>Invoice no.<input id="e-number"></label><label>Date<input type="date" id="e-date"></label><label>Due<input type="date" id="e-due"></label></div>
+        <div class="row"><label>Paid to date ($)<input type="number" step="0.01" id="e-paid"></label><label>Status<select id="e-status"><option value="unpaid">Unpaid</option><option value="paid">Paid</option></select></label></div>
+        <div class="row w"><label>Bill to (name, then address lines)<textarea id="e-to" rows="4"></textarea></label><label>Their ABN / Tax ID<input id="e-totax"></label></div>
+        <div class="row w"><label>From (name, then address lines)<textarea id="e-from" rows="4"></textarea></label><label>Your ABN / Tax ID<input id="e-fromtax"></label></div>
+      </div>
+      <div class="card" style="margin-top:14px"><h3>Lines</h3><div id="e-lines"></div>
+        <label class="minc" id="e-rcpt-row" hidden><input type="checkbox" id="e-rcpt" checked> Attach receipt photos to the PDF</label>
+        <div class="acts"><button id="e-add">Add line</button><button id="e-addwork">Add uninvoiced work</button></div></div>
+    </div>
+    <div><div class="paper" id="e-prev"></div></div>
+  </div>
+</div></div>
+
+<div class="modal" id="rc"><div class="box" style="max-width:720px;text-align:center"><img id="rc-img" alt="Receipt" style="max-width:100%;max-height:75vh;border-radius:8px"><div class="acts" style="justify-content:center"><button id="rc-x">Close</button></div></div></div>
+<div class="modal" id="ask"><div class="box small"><p id="ask-t" style="margin-top:0"></p><div class="acts"><button class="p" id="ask-y">Yes</button><button id="ask-n">Cancel</button></div></div></div>
+<div id="toast" role="status"></div>
+
+<script src="jspdf.umd.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const p2=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const today=()=>ymd(new Date());
+const pd=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const WD=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const fd=s=>{if(!s)return'';const d=pd(s);return p2(d.getDate())+' '+MON[d.getMonth()]+' '+d.getFullYear()};
+const r2=n=>Math.round((+n||0)*100)/100;
+const num=n=>r2(n).toLocaleString('en-AU',{minimumFractionDigits:2,maximumFractionDigits:2});
+const money=n=>'$ '+num(n);
+const qtyS=n=>String(r2(n));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const mins=t=>{if(!t)return null;const[h,m]=t.split(':').map(Number);return h*60+m};
+const hhmm=t=>(t||'').replace(':','');
+const lines=s=>String(s||'').split('\n').map(x=>x.trim()).filter(Boolean);
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3200)};
+const ask=m=>new Promise(r=>{$('#ask-t').textContent=m;$('#ask').classList.add('on');$('#ask-y').onclick=()=>{$('#ask').classList.remove('on');r(true)};$('#ask-n').onclick=()=>{$('#ask').classList.remove('on');r(false)}});
+
+/* ---------- data ---------- */
+const COLS=['entries','clients','invoices','config'];
+const S={entries:{},clients:{},invoices:{},config:{}};
+let db=null,local=false,loaded=new Set();
+const me=()=>S.config.me||{};
+const LK='worklog-invoices-v1';
+function saveLocal(){try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}}
+function useLocal(msg){if(local)return;local=true;try{Object.assign(S,JSON.parse(localStorage.getItem(LK)||'{}'))}catch(e){}
+  $('#warn').innerHTML='<div class="banner">'+esc(msg)+'</div>';COLS.forEach(c=>loaded.add(c));render()}
+async function put(col,id,obj){obj={...obj,id};S[col]={...S[col],[id]:obj};
+  if(db){try{await db.doc(col+'/'+id).set(obj)}catch(e){toast('Could not save: '+(e.message||e.code||e))}}else saveLocal();render()}
+async function del(col,id){const o={...S[col]};delete o[id];S[col]=o;
+  if(db){try{await db.doc(col+'/'+id).delete()}catch(e){toast('Could not delete: '+(e.message||e.code||e))}}else saveLocal();render()}
+const HOSTED=!!window.claude?.use; /* true inside Claude, false on GitHub Pages / installed app */
+/* receipts: Claude assets when hosted, IndexedDB on the device otherwise */
+let assets=null;const rcCache={};
+const idb=()=>new Promise((ok,no)=>{const q=indexedDB.open('worklog-receipts',1);q.onupgradeneeded=()=>q.result.createObjectStore('r');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+const idbDo=(mode,fn)=>idb().then(d=>new Promise((ok,no)=>{const t=d.transaction('r',mode);const q=fn(t.objectStore('r'));t.oncomplete=()=>ok(q?.result);t.onerror=()=>no(t.error)}));
+async function saveReceipt(blob){if(HOSTED){assets=assets||await window.claude.use('assets');if(!assets)throw new Error('photo uploads are not available here');const a=await assets.upload(blob);return'a:'+a.id}
+  const k=uid();await idbDo('readwrite',s=>s.put(blob,k));return'i:'+k}
+async function receiptBlob(ref){if(!ref)return null;if(ref.startsWith('a:')){const r=await fetch('/_blob/'+ref.slice(2));return r.ok?await r.blob():null}
+  if(ref.startsWith('i:'))return await idbDo('readonly',s=>s.get(ref.slice(2)))||null;return null}
+async function receiptURL(ref){if(!ref)return null;if(ref.startsWith('a:'))return'/_blob/'+ref.slice(2);if(rcCache[ref])return rcCache[ref];try{const b=await receiptBlob(ref);return b?(rcCache[ref]=URL.createObjectURL(b)):null}catch(e){return null}}
+async function viewReceipt(ref){const u=await receiptURL(ref);if(!u){toast('That receipt photo is not on this device.');return}$('#rc-img').src=u;$('#rc').classList.add('on')}
+/* files: Claude downloads when hosted, share sheet or normal download otherwise */
+let dl=null;
+async function saveFile(name,blob){
+  if(HOSTED){dl=dl||await window.claude.use('downloads');if(!dl){toast('Downloads only work when this page is open on claude.ai.');return}
+    try{await dl.save({filename:name,data:blob});toast('Saved '+name)}catch(e){if(e?.code!=='declined')toast('Could not save: '+(e?.message||e?.code||e))}return}
+  const file=new File([blob],name,{type:blob.type});
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:name});return}catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);toast('Saved '+name)}
+(async()=>{await null;
+  if(!HOSTED){local=true;try{Object.assign(S,JSON.parse(localStorage.getItem(LK)||'{}'))}catch(e){}COLS.forEach(c=>loaded.add(c));navigator.storage?.persist?.();render();return}
+  const timer=setTimeout(()=>{if(loaded.size<COLS.length)useLocal('Could not reach your saved data, so this browser is keeping it for now. Open the page on claude.ai to sync.')},10000);
+  try{db=await window.claude?.use?.('db')}catch(e){db=null}
+  if(!db){clearTimeout(timer);useLocal('Saving is only on this browser right now. Open the page on claude.ai while signed in to keep it everywhere.');return}
+  COLS.forEach(c=>db.collection(c).onSnapshot(snap=>{const o={};snap.docs.forEach(d=>{o[d.id]={...d.data(),id:d.id}});S[c]=o;loaded.add(c);if(loaded.size===COLS.length)clearTimeout(timer);render()},
+    err=>{clearTimeout(timer);useLocal('Could not load your saved data ('+(err?.message||err?.code||'error')+'). Using this browser for now.')}));
+})();
+
+/* ---------- helpers ---------- */
+const client=id=>S.clients[id]||{};
+const cname=id=>client(id).name||'Unknown company';
+const clientsSorted=()=>Object.values(S.clients).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+function rateFor(cid,date){const c=client(cid),d=pd(date).getDay();const v=d===0?c.sun:d===6?c.sat:null;return +(v||c.rate||0)}
+const isLab=e=>!e.kind||e.kind==='labour';
+const amt=e=>r2((+e.qty||0)*(+e.rate||0));
+const invTotals=inv=>{const sub=r2((inv.lines||[]).reduce((a,l)=>a+r2((+l.qty||0)*(+l.rate||0)),0));const g=+(inv.gst||0);const gst=r2(sub*g/100);const total=r2(sub+gst);return{sub,gst,total,bal:r2(total-(+inv.paid||0))}};
+function clientOpts(sel,withAll){const cs=clientsSorted();sel.innerHTML=(withAll?'<option value="">All companies</option>':'<option value="">'+(cs.length?'Select company':'Add a company first')+'</option>')+cs.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('')}
+function keepSel(sel,fn){const v=sel.value;fn();if([...sel.options].some(o=>o.value===v))sel.value=v}
+
+/* ---------- routing ---------- */
+const VIEWS=['log','invoices','clients','details'];
+function route(){const h=location.hash.slice(1);const v=VIEWS.includes(h)?h:'log';
+  $$('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));$$('section.v').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+  if(v==='details')fillDetails()}
+addEventListener('hashchange',route);
+
+/* ---------- log form ---------- */
+let kind='labour',editing=null,descTouched=false;
+function setKind(k){const was=kind;kind=k;$$('#f-kind button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));const ex=k==='expense';
+  $$('.lab').forEach(x=>x.hidden=k!=='labour');$('#f-site-l').textContent=k==='labour'?'Site / location':ex?'What you paid for':'What it was for';
+  $('#f-site').placeholder=k==='labour'?'e.g. 1 Oxford St (Apex)':ex?'e.g. Parking at 1 Oxford St':'e.g. Vinyl pickup for Thursday job';$('#f-qty-l').textContent=k==='labour'?'Hours':'Quantity';
+  $('#f-qty-w').hidden=ex;$('#f-amt-w').hidden=ex;$('#f-rc-row').hidden=!ex;$('#f-rate-l').textContent=ex?'Amount paid ($)':'Rate ($)';
+  if(ex!==(was==='expense'))$('#f-rate').value='';if(ex)$('#f-qty').value=1;
+  if(k==='other'&&!$('#f-qty').value)$('#f-qty').value=1;calc()}
+let qtyManual=false,curParts=null;
+function descFor(s,e,eve){const d=$('#f-date').value,site=$('#f-site').value.trim();if(!d)return'';const parts=[WD[pd(d).getDay()]+(eve?' Evening':'')+' Labour'];if(site)parts.push(site);if(s&&e)parts.push(hhmm(s)+' - '+hhmm(e));return parts.join(' - ')}
+function autoDesc(){if(kind==='other')return $('#f-site').value.trim();if(kind==='expense'){const s=$('#f-site').value.trim();return'Reimbursement'+(s?' - '+s:'')}return descFor($('#f-start').value,$('#f-end').value,false)}
+const toT=m=>{m=((m%1440)+1440)%1440;return p2(Math.floor(m/60))+':'+p2(m%60)};
+const eveDay=()=>{const d=$('#f-date').value;if(!d)return false;const w=pd(d).getDay();return w>=1&&w<=5};
+function plan(){const s=mins($('#f-start').value),e0=mins($('#f-end').value);if(s==null||e0==null)return null;const e=e0<=s?e0+1440:e0;
+  const c=client($('#f-client').value);let segs=[{s,e,eve:false}];
+  if(c.eveRate&&eveDay()&&$('#f-eve').value){const ev=mins($('#f-eve').value);if(ev<=s)segs=[{s,e,eve:true}];else if(ev<e)segs=[{s,e:ev,eve:false},{s:ev,e,eve:true}]}
+  segs.forEach(g=>g.m=g.e-g.s);let b=+$('#f-brk').value||0;for(const g of segs){const t=Math.min(b,g.m);g.m-=t;b-=t}
+  return{worked:r2(segs.reduce((a,g)=>a+g.m,0)/60),segs}}
+function calc(src){
+  if(src==='client'||src==='date'||src==='time')qtyManual=false;
+  const cid=$('#f-client').value,c=client(cid);
+  if(kind!=='expense'&&(src==='client'||src==='date'||!$('#f-rate').value)&&cid&&$('#f-date').value)$('#f-rate').value=rateFor(cid,$('#f-date').value)||'';
+  if(src==='client'){$('#f-eve').value=c.eveStart||'';$('#f-everate').value=c.eveRate||''}
+  $('#f-eve-row').hidden=!(kind==='labour'&&c.eveRate&&eveDay());
+  const P=kind==='labour'&&!qtyManual?plan():null;curParts=null;
+  const mc=+(c.minCall||0);const under=!!P&&mc>0&&P.worked<mc;
+  $('#f-min-row').hidden=!under;if(under)$('#f-min-t').textContent='Worked '+qtyS(P.worked)+' h. Charge the '+qtyS(mc)+' h minimum call';
+  if(P){if(under&&$('#f-min').checked)P.segs[0].m+=(mc-P.worked)*60;
+    const segs=P.segs.length>1?P.segs.filter(g=>g.m>0):P.segs;
+    curParts=segs.map(g=>({start:toT(g.s),end:toT(g.e),qty:r2(g.m/60),rate:g.eve?(+$('#f-everate').value||0):(+$('#f-rate').value||0),eve:g.eve}));
+    $('#f-qty').value=r2(curParts.reduce((a,x)=>a+x.qty,0))}
+  const sp=curParts&&(curParts.length>1||curParts[0].eve);$('#f-split').hidden=!sp;
+  if(sp)$('#f-split').textContent=curParts.length>1?'Saves as 2 lines: '+curParts.map(x=>qtyS(x.qty)+' h '+(x.eve?'evening':'day')+' at $'+num(x.rate)).join(' and '):'All evening: '+qtyS(curParts[0].qty)+' h at $'+num(curParts[0].rate);
+  if(!descTouched)$('#f-desc').value=curParts&&curParts.length>1?curParts.map(x=>descFor(x.start,x.end,x.eve)).join('\n'):curParts&&curParts.length===1&&curParts[0].eve?descFor(curParts[0].start,curParts[0].end,true):autoDesc();
+  $('#f-amt').value=money(curParts?curParts.reduce((a,x)=>a+x.qty*x.rate,0):(+$('#f-qty').value||0)*(+$('#f-rate').value||0))}
+function resetForm(keep){editing=null;qtyManual=false;descTouched=false;$('#f-title').textContent='Log work';$('#f-save').textContent='Save entry';$('#f-cancel').hidden=true;$('#f-note').textContent='';
+  const c=$('#f-client').value;$('#f').reset();$('#f-date').value=keep?.date||today();$('#f-client').value=keep?.client||c;$('#f-brk').value=0;$('#f-rate').value='';$('#f-eve').value=client($('#f-client').value).eveStart||'';$('#f-everate').value=client($('#f-client').value).eveRate||'';$('#f-min').checked=true;$('#f-min-row').hidden=true;rcBlob=null;rcKeep=null;showRc(null);setKind('labour')}
+function editEntry(id){const e=S.entries[id];if(!e)return;location.hash='log';editing=id;descTouched=true;$('#f-min').checked=e.minApplied!==false;rcBlob=null;rcKeep=e.receiptId||null;showRc(null);if(rcKeep)receiptURL(rcKeep).then(u=>{if(editing===id&&u)showRc(u)});setKind(e.kind||'labour');
+  $('#f-date').value=e.date;$('#f-client').value=e.clientId;$('#f-site').value=e.site||'';$('#f-start').value=e.start||'';$('#f-end').value=e.end||'';$('#f-brk').value=e.brk||0;$('#f-qty').value=e.qty;$('#f-rate').value=e.rate;$('#f-desc').value=e.desc||'';qtyManual=false;$('#f-eve').value=client(e.clientId).eveStart||'';$('#f-everate').value=e.evening?e.rate:(client(e.clientId).eveRate||'');calc();if(r2($('#f-qty').value)!==r2(e.qty)){qtyManual=true;$('#f-qty').value=e.qty;calc('qty')}
+  $('#f-amt').value=money(amt(e));$('#f-title').textContent='Edit entry';$('#f-save').textContent='Update entry';$('#f-cancel').hidden=false;
+  $('#f-note').textContent=e.invoiceId&&S.invoices[e.invoiceId]?'Already on '+S.invoices[e.invoiceId].number+'. Edit the invoice too if this changes it.':'';$('#f').scrollIntoView({behavior:'smooth',block:'start'})}
+$('#f-kind').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setKind(b.dataset.k)});
+$('#f-min').addEventListener('change',()=>calc());
+['f-start','f-end','f-brk'].forEach(i=>$('#'+i).addEventListener('input',()=>calc('time')));
+$('#f-site').addEventListener('input',()=>calc());
+$('#f-date').addEventListener('input',()=>calc('date'));$('#f-client').addEventListener('change',()=>calc('client'));
+$('#f-qty').addEventListener('input',()=>{qtyManual=true;calc('qty')});$('#f-rate').addEventListener('input',()=>calc('rate'));
+['f-eve','f-everate'].forEach(i=>$('#'+i).addEventListener('input',()=>calc('time')));
+$('#f-desc').addEventListener('input',()=>{descTouched=$('#f-desc').value.trim()!==''});
+$('#f-cancel').onclick=()=>resetForm();
+let rcBlob=null,rcKeep=null;
+async function shrink(file,max,q){const url=URL.createObjectURL(file);try{const i=new Image();await new Promise((ok,no)=>{i.onload=ok;i.onerror=no;i.src=url});
+  const sc=Math.min(1,max/Math.max(i.naturalWidth,i.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(i.naturalWidth*sc);c.height=Math.round(i.naturalHeight*sc);
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/jpeg',q))}finally{URL.revokeObjectURL(url)}}
+function showRc(src){$('#f-rc-img').hidden=!src;$('#f-rc-x').hidden=!src;if(src)$('#f-rc-img').src=src}
+$('#f-receipt').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{rcBlob=await shrink(f,1600,.72);showRc(URL.createObjectURL(rcBlob))}catch(x){toast('That photo could not be read.');rcBlob=null}});
+$('#f-rc-x').onclick=()=>{rcBlob=null;rcKeep=null;$('#f-receipt').value='';showRc(null)};
+$('#f').addEventListener('submit',async ev=>{ev.preventDefault();
+  if(!$('#f-client').value){if(clientsSorted().length){toast('Select a company first.');$('#f-client').focus()}else{toast('Add the company first, under Clients.');location.hash='clients'}return}
+  const qty=+$('#f-qty').value;if(!qty){toast(kind==='labour'?'Enter a start and finish time, or the hours.':'Enter a quantity.');return}
+  if(kind==='expense'&&!(+$('#f-rate').value)){toast('Enter the amount you paid.');$('#f-rate').focus();return}
+  let receiptId=kind==='expense'?rcKeep:null;if(kind==='expense'&&rcBlob){try{receiptId=await saveReceipt(rcBlob)}catch(x){toast('Receipt photo could not be saved: '+(x?.message||x?.code||x))}}
+  const old=editing?S.entries[editing]:{};
+  const e={...old,kind,date:$('#f-date').value,clientId:$('#f-client').value,site:$('#f-site').value.trim(),start:kind==='labour'?$('#f-start').value:'',end:kind==='labour'?$('#f-end').value:'',brk:kind==='labour'?(+$('#f-brk').value||0):0,qty:r2(qty),rate:r2($('#f-rate').value),desc:$('#f-desc').value.trim()||autoDesc(),minApplied:kind==='labour'&&!$('#f-min-row').hidden&&$('#f-min').checked,invoiceId:old.invoiceId||null,saved:old.saved||Date.now(),receiptId:receiptId||null};
+  const id=editing||uid();const keep={date:e.date,client:e.clientId};
+  if(kind==='labour'&&curParts&&curParts.length>1){for(const[k,x]of curParts.entries())await put('entries',k?uid():id,{...e,start:x.start,end:x.end,brk:k?0:e.brk,qty:x.qty,rate:x.rate,evening:x.eve,desc:descFor(x.start,x.end,x.eve),saved:k?Date.now()+k:e.saved});
+    toast('Saved as 2 lines: day and evening');resetForm(keep);return}
+  if(kind==='labour'&&curParts&&curParts.length===1){e.rate=curParts[0].rate;e.evening=curParts[0].eve}
+  await put('entries',id,e);toast(editing?'Entry updated':kind==='expense'?'Saved $'+num(e.rate)+' reimbursement for '+cname(e.clientId):'Saved: '+qtyS(e.qty)+(kind==='labour'?' h':'')+' for '+cname(e.clientId));resetForm(keep)});
+
+/* ---------- clock ---------- */
+const nowT=()=>{const d=new Date();return p2(d.getHours())+':'+p2(d.getMinutes())};
+const brkNow=c=>(+c.brk||0)+(c.breakAt?Math.round((Date.now()-c.breakAt)/60000):0);
+function drawClock(){const c=S.config.clock;const on=c&&c.start;
+  $('#clk-b').textContent=on?'Clock out now':'Clock in now';$('#brk-b').hidden=!on;
+  if(!on){$('#clk-t').textContent='Not clocked in';$('#clk-s').textContent='Pick a company and site below, then clock in when you start.';return}
+  $('#brk-b').textContent=c.breakAt?'End break':'Start break';
+  const st=pd(c.date);const[h,m]=c.start.split(':').map(Number);st.setHours(h,m);const b=brkNow(c);const mm=Math.max(0,Math.round((Date.now()-st)/60000)-b);
+  $('#clk-t').textContent=(c.breakAt?'On break · ':'On the clock ')+Math.floor(mm/60)+'h '+p2(mm%60)+'m worked';
+  $('#clk-s').textContent='Since '+hhmm(c.start)+' at '+(c.site||'site not set')+', '+cname(c.clientId)+(b?' · '+b+' min break'+(c.breakAt?' so far':''):'')}
+setInterval(drawClock,30000);
+$('#brk-b').onclick=async()=>{const c=S.config.clock;if(!c)return;
+  if(c.breakAt){const b=brkNow(c);await put('config','clock',{...c,brk:b,breakAt:null});toast('Break ended · '+b+' min total')}
+  else{await put('config','clock',{...c,breakAt:Date.now()});toast('Break started at '+hhmm(nowT()))}};
+$('#clk-b').onclick=async()=>{const c=S.config.clock;
+  if(c&&c.start){resetForm();setKind('labour');$('#f-date').value=c.date;$('#f-client').value=c.clientId||'';$('#f-client').dataset.touched=1;$('#f-site').value=c.site||'';$('#f-start').value=c.start;$('#f-end').value=nowT();$('#f-brk').value=brkNow(c);calc('client');
+    await del('config','clock');toast('Check the times, then save the entry.');$('#f-save').focus();return}
+  if(!$('#f-client').value){toast('Select a company first.');$('#f-client').focus();return}
+  await put('config','clock',{date:today(),start:nowT(),clientId:$('#f-client').value,site:$('#f-site').value.trim()});toast('Clocked in at '+hhmm(nowT()))};
+
+/* ---------- week + lists ---------- */
+let wk=0;
+$('#wk-p').onclick=()=>{wk--;drawWeek()};$('#wk-n').onclick=()=>{wk++;drawWeek()};
+function drawWeek(){const t=new Date();const mon=new Date(t.getFullYear(),t.getMonth(),t.getDate()-((t.getDay()+6)%7)+wk*7);
+  const days=[...Array(7)].map((_,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);return ymd(d)});
+  const es=Object.values(S.entries);const per=days.map(d=>es.filter(e=>e.date===d));
+  const hrs=per.map(l=>r2(l.filter(isLab).reduce((a,e)=>a+(+e.qty||0),0)));
+  const tot=r2(per.flat().reduce((a,e)=>a+amt(e),0));const mx=Math.max(8,...hrs);
+  $('#wk-t').textContent=wk===0?'This week':wk===-1?'Last week':'Week of '+fd(days[0]);
+  $('#wk-h').textContent=qtyS(hrs.reduce((a,b)=>a+b,0));$('#wk-m').textContent='$'+Math.round(tot).toLocaleString('en-AU');
+  $('#wk-b').innerHTML=days.map((d,i)=>'<div class="'+(d===today()?'today':'')+'"><span>'+WD[pd(d).getDay()].slice(0,3)+'</span><span><i style="width:'+(hrs[i]/mx*100)+'%"></i></span><span>'+(hrs[i]?qtyS(hrs[i])+' h':'')+'</span></div>').join('')}
+function drawUninvoiced(){const by={};Object.values(S.entries).filter(e=>!e.invoiceId||!S.invoices[e.invoiceId]).forEach(e=>{(by[e.clientId]=by[e.clientId]||[]).push(e)});
+  const ks=Object.keys(by);
+  $('#un').innerHTML=ks.length?ks.map(k=>{const l=by[k];return'<div class="sum"><div><b>'+esc(cname(k))+'</b><div class="mute">'+l.length+' entr'+(l.length>1?'ies':'y')+', '+money(l.reduce((a,e)=>a+amt(e),0))+'</div></div><button class="sm p" data-inv="'+esc(k)+'">Invoice</button></div>'}).join(''):'<p class="mute">Everything logged has been invoiced.</p>'}
+$('#un').addEventListener('click',e=>{const b=e.target.closest('[data-inv]');if(!b)return;location.hash='invoices';$('#n-client').value=b.dataset.inv;$('#n-client').dataset.touched=1;$('#n-from').value='';$('#n-to').value='';drawPick()});
+function drawList(){const c=$('#l-client').value,m=$('#l-month').value;
+  const es=Object.values(S.entries).filter(e=>(!c||e.clientId===c)&&(!m||e.date.startsWith(m))).sort((a,b)=>b.date.localeCompare(a.date)||(b.start||'').localeCompare(a.start||''));
+  if(!es.length){$('#list').innerHTML='<p class="mute">'+(loaded.size<COLS.length?'Loading your entries…':'No entries yet. Log your first day above.')+'</p>';return}
+  const g={};es.forEach(e=>(g[e.date]=g[e.date]||[]).push(e));
+  $('#list').innerHTML=Object.keys(g).map(d=>{const l=g[d];const h=r2(l.filter(isLab).reduce((a,e)=>a+(+e.qty||0),0));
+    return'<div class="day"><h3>'+WD[pd(d).getDay()]+' '+fd(d)+(h?' · '+qtyS(h)+' h':'')+'</h3>'+l.map(e=>{const inv=e.invoiceId&&S.invoices[e.invoiceId];
+      return'<div class="ent"><div><div class="d">'+esc(e.desc)+'</div><div class="mute">'+esc(cname(e.clientId))+' · '+(e.kind==='expense'?'Reimbursement'+(e.receiptId?' · <a href="#" data-rc="'+esc(e.receiptId)+'">receipt</a>':''):qtyS(e.qty)+(e.kind==='other'?' × ':' h × ')+'$'+num(e.rate))+' '+(inv?'<span class="chip">'+esc(inv.number)+'</span>':'<span class="chip due">Not invoiced</span>')+'</div></div><div class="r"><b>'+money(amt(e))+'</b><div><button class="sm x" data-ed="'+esc(e.id)+'">Edit</button><button class="sm x" data-del="'+esc(e.id)+'">Delete</button></div></div></div>'}).join('')+'</div>'}).join('')}
+$('#list').addEventListener('click',async ev=>{const a=ev.target.closest('[data-rc]');if(a){ev.preventDefault();viewReceipt(a.dataset.rc);return}const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.ed)editEntry(b.dataset.ed);
+  if(b.dataset.del&&await ask('Delete this entry? Invoices already made keep their own copy of the line.'))del('entries',b.dataset.del)});
+$('#l-client').onchange=drawList;$('#l-month').oninput=drawList;
+
+/* ---------- invoices list + new ---------- */
+function drawInvoices(){const is=Object.values(S.invoices).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||String(b.number).localeCompare(String(a.number),undefined,{numeric:true}));
+  $('#inv-empty').textContent=is.length?'':'No invoices yet.';
+  $('#inv-list').innerHTML=is.map(i=>{const t=invTotals(i);const st=i.status==='paid'?'<span class="chip paid">Paid</span>':'<span class="chip due">Due '+esc(fd(i.due))+'</span>';
+    return'<tr><td><b>'+esc(i.number)+'</b></td><td>'+esc(lines(i.to)[0]||'')+'</td><td>'+esc(fd(i.date))+'</td><td class="n">'+money(t.total)+'</td><td>'+st+'</td><td class="n"><button class="sm" data-open="'+esc(i.id)+'">Edit</button> <button class="sm" data-pdf="'+esc(i.id)+'">PDF</button> <button class="sm x" data-paid="'+esc(i.id)+'">'+(i.status==='paid'?'Mark unpaid':'Mark paid')+'</button> <button class="sm x" data-rm="'+esc(i.id)+'">Delete</button></td></tr>'}).join('')}
+$('#inv-list').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.open)openEditor(S.invoices[d.open]);
+  if(d.pdf)downloadPdf(S.invoices[d.pdf]);
+  if(d.paid){const i=S.invoices[d.paid];const paid=i.status!=='paid';put('invoices',i.id,{...i,status:paid?'paid':'unpaid',paid:paid?invTotals({...i,paid:0}).total:0})}
+  if(d.rm&&await ask('Delete '+S.invoices[d.rm].number+'? Its work goes back to "not invoiced".')){const id=d.rm;for(const e of Object.values(S.entries).filter(e=>e.invoiceId===id))await put('entries',e.id,{...e,invoiceId:null});del('invoices',id)}});
+function pickable(){const c=$('#n-client').value,f=$('#n-from').value,t=$('#n-to').value;
+  return Object.values(S.entries).filter(e=>e.clientId===c&&(!e.invoiceId||!S.invoices[e.invoiceId])&&(!f||e.date>=f)&&(!t||e.date<=t)).sort((a,b)=>a.date.localeCompare(b.date)||(a.start||'').localeCompare(b.start||''))}
+function drawPick(){if(!$('#n-client').value){$('#n-pick').innerHTML='<p class="mute" style="padding:10px;margin:0">Select a company to see its uninvoiced work.</p>';sumPick();return}const l=pickable();
+  $('#n-pick').innerHTML=l.length?l.map(e=>'<label><input type="checkbox" checked value="'+esc(e.id)+'"><span><b>'+esc(fd(e.date))+'</b><br>'+esc(e.desc)+'</span><span>'+money(amt(e))+'</span></label>').join(''):'<p class="mute" style="padding:10px;margin:0">No uninvoiced work for this company'+($('#n-from').value||$('#n-to').value?' in these dates':'')+'.</p>';sumPick()}
+function sumPick(){const ids=$$('#n-pick input:checked').map(i=>i.value);const t=ids.reduce((a,id)=>a+amt(S.entries[id]||{}),0);
+  $('#n-sum').textContent=ids.length?ids.length+' line'+(ids.length>1?'s':'')+', '+money(t):'';$('#n-go').disabled=!ids.length}
+$('#n-pick').addEventListener('change',sumPick);['n-client','n-from','n-to'].forEach(i=>$('#'+i).addEventListener('input',drawPick));
+function nextNumber(){const m=me();return(m.prefix??'INV-')+(+m.next||1)}
+function addDays(s,n){const d=pd(s);d.setDate(d.getDate()+(+n||0));return ymd(d)}
+function newInvoice(cid,es){const m=me(),c=client(cid);const date=today();
+  return{id:uid(),number:nextNumber(),date,due:addDays(date,m.due||0),clientId:cid||'',status:'unpaid',paid:0,gst:+m.gst||0,
+    to:[c.name,...lines(c.address)].filter(Boolean).join('\n'),toTax:c.taxId||'',from:[m.name,...lines(m.address)].filter(Boolean).join('\n'),fromTax:m.taxId||'',
+    lines:es.map(e=>({date:e.date,desc:e.desc,qty:e.qty,rate:e.rate,entryId:e.id,receiptId:e.receiptId||null})),attachReceipts:true,isNew:true}}
+$('#n-go').onclick=()=>{const ids=$$('#n-pick input:checked').map(i=>i.value);const es=ids.map(id=>S.entries[id]).filter(Boolean).sort((a,b)=>a.date.localeCompare(b.date)||(a.start||'').localeCompare(b.start||''));if(es.length)openEditor(newInvoice($('#n-client').value,es))};
+$('#n-blank').onclick=()=>openEditor(newInvoice($('#n-client').value,[{date:today(),desc:'',qty:1,rate:rateFor($('#n-client').value,today())}]));
+
+/* ---------- editor ---------- */
+let D=null;
+function openEditor(inv){if(!inv)return;D=JSON.parse(JSON.stringify(inv));
+  $('#e-title').textContent=D.isNew?'New invoice':'Edit '+D.number;
+  const f={'e-number':D.number,'e-date':D.date,'e-due':D.due,'e-paid':D.paid||0,'e-status':D.status||'unpaid','e-to':D.to,'e-totax':D.toTax,'e-from':D.from,'e-fromtax':D.fromTax};
+  for(const k in f)$('#'+k).value=f[k]??'';drawLines();preview();$('#ed').classList.add('on');document.body.style.overflow='hidden'}
+function closeEditor(){$('#ed').classList.remove('on');document.body.style.overflow='';D=null}
+function drawLines(){$('#e-lines').innerHTML=D.lines.map((l,i)=>'<div class="ln" data-i="'+i+'"><div class="row"><label>Date<input type="date" data-f="date" value="'+esc(l.date)+'"></label><label>Qty / hours<input type="number" step="0.01" data-f="qty" value="'+esc(l.qty)+'"></label><label>Rate<input type="number" step="0.01" data-f="rate" value="'+esc(l.rate)+'"></label></div><div class="row w"><label>Description<textarea rows="2" data-f="desc">'+esc(l.desc)+'</textarea></label></div><div class="acts" style="margin-top:6px;justify-content:space-between"><b>'+money((+l.qty||0)*(+l.rate||0))+'</b><span><button class="sm x" data-up="'+i+'" '+(i?'':'disabled')+'>Move up</button><button class="sm x" data-rmline="'+i+'">Remove</button></span></div></div>').join('')||'<p class="mute">No lines yet.</p>'}
+$('#e-lines').addEventListener('input',e=>{const t=e.target,b=t.closest('.ln');if(!b||!t.dataset.f)return;const l=D.lines[+b.dataset.i];l[t.dataset.f]=t.type==='number'?(t.value===''?'':+t.value):t.value;
+  b.querySelector('b').textContent=money((+l.qty||0)*(+l.rate||0));preview()});
+$('#e-lines').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.rmline!=null){D.lines.splice(+b.dataset.rmline,1)}else if(b.dataset.up!=null){const i=+b.dataset.up;[D.lines[i-1],D.lines[i]]=[D.lines[i],D.lines[i-1]]}else return;drawLines();preview()});
+$('#e-add').onclick=()=>{const last=D.lines[D.lines.length-1];D.lines.push({date:today(),desc:'',qty:1,rate:last?.rate||rateFor(D.clientId,today())});drawLines();preview()};
+$('#e-addwork').onclick=()=>{const have=new Set(D.lines.map(l=>l.entryId));const es=Object.values(S.entries).filter(e=>e.clientId===D.clientId&&!have.has(e.id)&&(!e.invoiceId||!S.invoices[e.invoiceId]||e.invoiceId===D.id)).sort((a,b)=>a.date.localeCompare(b.date));
+  if(!es.length){toast('No other uninvoiced work for this company.');return}es.forEach(e=>D.lines.push({date:e.date,desc:e.desc,qty:e.qty,rate:e.rate,entryId:e.id,receiptId:e.receiptId||null}));drawLines();preview();toast('Added '+es.length+' line'+(es.length>1?'s':''))};
+const EF={'e-number':'number','e-date':'date','e-due':'due','e-paid':'paid','e-status':'status','e-to':'to','e-totax':'toTax','e-from':'from','e-fromtax':'fromTax'};
+for(const k in EF)$('#'+k).addEventListener('input',e=>{if(!D)return;D[EF[k]]=k==='e-paid'?(+e.target.value||0):e.target.value;preview()});
+$('#e-close').onclick=closeEditor;$('#e-rcpt').onchange=e=>{D.attachReceipts=e.target.checked};$('#rc-x').onclick=()=>$('#rc').classList.remove('on');
+async function saveEditor(){const inv={...D};const isNew=inv.isNew;delete inv.isNew;
+  inv.lines=inv.lines.map(l=>({...l,qty:r2(l.qty),rate:r2(l.rate)}));
+  if(isNew){const m=me();const n=String(inv.number).match(/(\d+)\s*$/);const nn=n?+n[1]+1:(+m.next||1)+1;if(nn>(+m.next||0))await put('config','me',{...m,next:nn})}
+  await put('invoices',inv.id,inv);
+  const keep=new Set(inv.lines.map(l=>l.entryId).filter(Boolean));
+  for(const e of Object.values(S.entries)){if(keep.has(e.id)&&e.invoiceId!==inv.id)await put('entries',e.id,{...e,invoiceId:inv.id});else if(!keep.has(e.id)&&e.invoiceId===inv.id)await put('entries',e.id,{...e,invoiceId:null})}
+  D=inv;$('#e-title').textContent='Edit '+inv.number;toast('Saved '+inv.number);return inv}
+$('#e-save').onclick=saveEditor;
+$('#e-pdf').onclick=async()=>{const inv=await saveEditor();downloadPdf(inv)};
+$('#e-mail').onclick=async()=>{const t=invTotals(D);const who=(client(D.clientId).contact||'').split(' ')[0]||lines(D.to)[0]||'';const txt='Hi '+who+',\n\nPlease find attached invoice '+D.number+' for '+money(t.bal).replace(' ','')+', due '+fd(D.due)+'.\n\n'+payLines(D).join('\n')+'\n\nThanks,\n'+(lines(D.from)[0]||'');
+  try{await navigator.clipboard.writeText(txt);toast('Email text copied')}catch(e){toast('Copy was blocked by the browser.')}};
+function payLines(inv){const m=me();const ref=(m.ref||'{number} {company}').replace('{number}',inv.number).replace('{company}',lines(inv.to)[0]||'');
+  return['Payment Details:',m.bsb&&'BSB: '+m.bsb,m.acct&&'Account No.: '+m.acct,m.acctName&&'Account Name: '+m.acctName,'Reference: '+ref].filter(Boolean)}
+function preview(){if(!D)return;$('#e-rcpt-row').hidden=!D.lines.some(l=>l.receiptId);$('#e-rcpt').checked=D.attachReceipts!==false;const m=me(),t=invTotals(D);const fl=lines(D.from),tl=lines(D.to);
+  $('#e-prev').innerHTML='<div class="hd"><h4>Invoice</h4><span></span><div class="lg">'+(m.logo?'<img alt="" src="'+esc(m.logo)+'">':'')+'</div></div>'
+   +'<div class="hd"><div><b>From</b><br><br>'+fl.map(esc).join('<br>')+(D.fromTax?'<br>Tax ID: '+esc(D.fromTax):'')+'</div><div><b>Invoice No.</b><br>'+esc(D.number)+'<br><br><b>Date</b><br>'+esc(fd(D.date))+'<br><br><b>Invoice Due</b><br>'+esc(fd(D.due))+'</div><span></span></div>'
+   +'<div style="margin-top:14px"><b>To</b><br><br>'+tl.map(esc).join('<br>')+(D.toTax?'<br>Tax ID: '+esc(D.toTax):'')+'</div>'
+   +'<table><thead><tr><th>Description</th><th class="n">Quantity</th><th class="n">Rate</th><th class="n">Amount</th></tr></thead><tbody>'
+   +D.lines.map(l=>'<tr><td><span class="pill">'+esc(fd(l.date))+'</span><br>'+esc(l.desc).replace(/\n/g,'<br>')+'</td><td class="n">'+esc(qtyS(l.qty))+'</td><td class="n">'+num(l.rate)+'</td><td class="n">'+money((+l.qty||0)*(+l.rate||0))+'</td></tr>').join('')+'</tbody></table>'
+   +'<div class="tot"><div><span>Sub Total</span><span>'+num(t.sub)+'</span></div>'+(t.gst?'<div><span>GST '+esc(D.gst)+'%</span><span>'+num(t.gst)+'</span></div>':'')+'<div><b>Total</b><b>'+money(t.total)+'</b></div><div><b>Paid to Date</b><b>'+money(D.paid)+'</b></div><div class="bal"><div>Balance</div><p>'+money(t.bal)+'</p></div></div>'
+   +'<div class="ft">'+(m.email?'Email: '+esc(m.email)+'\n\n':'')+payLines(D).map(esc).join('\n')+'</div>'+((n=>n&&D.attachReceipts!==false?'<p style="margin-top:16px;color:#888">+ '+n+' receipt page'+(n>1?'s':'')+' at the end</p>':'')(D.lines.filter(l=>l.receiptId).length))}
+
+/* ---------- PDF ---------- */
+function imgSize(src){return new Promise(r=>{const i=new Image();i.onload=()=>r([i.naturalWidth,i.naturalHeight]);i.onerror=()=>r(null);i.src=src})}
+async function buildPdf(inv){const{jsPDF}=window.jspdf;const d=new jsPDF({unit:'pt',format:'a4'});const m=me(),t=invTotals(inv);
+  const L=36,R=559,MX=282,BOT=800;const grey=()=>d.setDrawColor(221,221,221);
+  d.setTextColor(17,17,17);d.setFont('helvetica','bold');d.setFontSize(24);d.text('Invoice',L,56);
+  if(m.logo){const s=await imgSize(m.logo);if(s){const sc=Math.min(150/s[0],60/s[1]);const w=s[0]*sc,h=s[1]*sc;try{d.addImage(m.logo,m.logo.includes('image/png')?'PNG':'JPEG',R-w,30,w,h)}catch(e){}}}
+  d.setFontSize(8.5);d.text('From',L,100);d.text('Invoice No.',219,100);d.text('Date',219,133);d.text('Invoice Due',219,166);
+  d.setFont('helvetica','normal');d.text(String(inv.number),219,111);d.text(fd(inv.date),219,144);d.text(fd(inv.due),219,177);
+  let y=120;[...lines(inv.from),inv.fromTax&&'Tax ID: '+inv.fromTax].filter(Boolean).forEach(s=>{d.splitTextToSize(s,175).forEach(x=>{d.text(x,L,y);y+=11})});
+  y=Math.max(y+12,196);d.setFont('helvetica','bold');d.text('To',L,y);d.setFont('helvetica','normal');y+=20;
+  [...lines(inv.to),inv.toTax&&'Tax ID: '+inv.toTax].filter(Boolean).forEach(s=>{d.text(s,L,y);y+=11});
+  const head=yy=>{d.setFont('helvetica','bold');d.text('Description',L,yy);d.text('Quantity',340,yy,{align:'right'});d.text('Rate',440,yy,{align:'right'});d.text('Amount',R,yy,{align:'right'});d.setDrawColor(200,200,200);d.line(L,yy+8,R,yy+8);d.setFont('helvetica','normal');return yy+8};
+  y=head(y+30);
+  for(const l of inv.lines){const dl=d.splitTextToSize(String(l.desc||''),280);const h=44+dl.length*11;
+    if(y+h>BOT){d.addPage();y=head(50)}
+    d.setFillColor(238,238,238);d.roundedRect(L,y+8,62,15,2,2,'F');d.setTextColor(110,110,110);d.text(fd(l.date),L+31,y+18.5,{align:'center'});d.setTextColor(17,17,17);
+    d.text(qtyS(l.qty),340,y+16,{align:'right'});d.text(num(l.rate),440,y+16,{align:'right'});d.text(money((+l.qty||0)*(+l.rate||0)),R,y+16,{align:'right'});
+    dl.forEach((x,i)=>d.text(x,L,y+38+i*11));y+=h;grey();d.line(L,y,R,y)}
+  const rows=[['Sub Total',num(t.sub),0],...(t.gst?[['GST '+inv.gst+'%',num(t.gst),0]]:[]),['Total',money(t.total),1],['Paid to Date',money(inv.paid||0),1]];
+  if(y+rows.length*26+90>BOT){d.addPage();y=50}
+  rows.forEach(([a,b,bold])=>{d.setFont('helvetica',bold?'bold':'normal');d.text(a,MX+4,y+17);d.text(b,R-6,y+17,{align:'right'});y+=26;grey();d.line(MX,y,R,y)});
+  y+=8;d.setFillColor(229,85,90);d.setDrawColor(229,85,90);d.roundedRect(MX,y,R-MX,56,2,2,'S');d.rect(MX,y,R-MX,26,'F');d.setTextColor(255,255,255);d.setFont('helvetica','normal');d.text('Balance',(MX+R)/2,y+16,{align:'center'});
+  d.setTextColor(17,17,17);d.setFont('helvetica','bold');d.text(money(t.bal),R-8,y+45,{align:'right'});y+=80;
+  const ft=[m.email&&'Email: '+m.email,m.email&&'',...payLines(inv)].filter(x=>x!==false&&x!=null);
+  if(y+ft.length*12>BOT+20){d.addPage();y=50}
+  d.setFont('helvetica','normal');ft.forEach(s=>{d.text(s,L,y);y+=12});
+  if(inv.attachReceipts!==false)for(const l of inv.lines.filter(l=>l.receiptId)){let b=null;try{b=await receiptBlob(l.receiptId)}catch(e){}if(!b)continue;
+    const url=await new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result);f.readAsDataURL(b)});const s=await imgSize(url);if(!s)continue;
+    d.addPage();d.setFont('helvetica','bold');d.setFontSize(14);d.text('Receipt',L,56);d.setFont('helvetica','normal');d.setFontSize(9);d.text(d.splitTextToSize(fd(l.date)+' · '+(l.desc||'')+' · '+money((+l.qty||0)*(+l.rate||0)),R-L),L,74);
+    const sc=Math.min((R-L)/s[0],(BOT-100)/s[1]);try{d.addImage(url,'JPEG',L,92,s[0]*sc,s[1]*sc)}catch(e){}}
+  return d}
+async function downloadPdf(inv){if(!inv)return;if(!window.jspdf){toast('The PDF maker has not loaded yet. Try again in a moment.');return}
+  let d;try{d=await buildPdf(inv)}catch(e){toast('Could not make the PDF: '+(e?.message||e));return}
+  await saveFile(String(inv.number).replace(/[^\w.-]+/g,'_')+'.pdf',d.output('blob'))}
+
+/* ---------- clients ---------- */
+let cEdit=null;
+function drawClients(){const cs=clientsSorted();
+  $('#c-list').innerHTML=cs.length?cs.map(c=>{const n=Object.values(S.entries).filter(e=>e.clientId===c.id).length;
+    const def=me().defaultClient===c.id;return'<div class="sum"><div><b>'+esc(c.name)+'</b>'+(def?' <span class="chip paid">Default</span>':'')+'<div class="mute">$'+num(c.rate||0)+'/h'+(c.sat?' · Sat $'+num(c.sat):'')+(c.sun?' · Sun $'+num(c.sun):'')+(c.eveRate?' · Evening $'+num(c.eveRate)+(c.eveStart?' from '+hhmm(c.eveStart):''):'')+(c.minCall?' · Min call '+qtyS(c.minCall)+' h':'')+' · '+n+' entr'+(n===1?'y':'ies')+'</div>'+((c.contact||c.phone||c.email)?'<div class="mute">'+[c.contact,c.phone,c.email].filter(Boolean).map(esc).join(' · ')+'</div>':'')+(c.notes?'<div class="mute" style="white-space:pre-line">'+esc(c.notes)+'</div>':'')+'</div><span>'+(def?'<button class="sm x" data-cundef="1">Remove default</button> ':'<button class="sm x" data-cdef="'+esc(c.id)+'">Make default</button> ')+'<button class="sm" data-ce="'+esc(c.id)+'">Edit</button> <button class="sm x" data-cd="'+esc(c.id)+'">Delete</button></span></div>'}).join(''):'<p class="mute">'+(loaded.size<COLS.length?'Loading…':'No companies yet. Add the first one here.')+'</p>'}
+$('#c-list').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.cundef){const m={...me()};delete m.defaultClient;await put('config','me',m);['#f-client','#n-client'].forEach(s=>{if(!editing||s!=='#f-client'){$(s).value='';delete $(s).dataset.touched}});drawPick();toast('No default company now');return}
+  if(b.dataset.cdef){const id=b.dataset.cdef;await put('config','me',{...me(),defaultClient:id});['#f-client','#n-client'].forEach(s=>{if(!editing||s!=='#f-client'){$(s).value=id;delete $(s).dataset.touched}});calc('client');drawPick();toast(cname(id)+' is now your default company');return}
+  if(b.dataset.ce){const c=S.clients[b.dataset.ce];cEdit=c.id;$('#cf-t').textContent='Edit '+c.name;$('#cf-x').hidden=false;
+    $('#c-name').value=c.name||'';$('#c-addr').value=c.address||'';$('#c-tax').value=c.taxId||'';$('#c-email').value=c.email||'';$('#c-rate').value=c.rate||'';$('#c-sat').value=c.sat||'';$('#c-sun').value=c.sun||'';$('#c-min').value=c.minCall||'';$('#c-everate').value=c.eveRate||'';$('#c-evestart').value=c.eveStart||'';$('#c-contact').value=c.contact||'';$('#c-phone').value=c.phone||'';$('#c-notes').value=c.notes||'';$('#cf').scrollIntoView({behavior:'smooth',block:'start'});$('#c-name').focus({preventScroll:true});$('#cf').classList.remove('flash');void $('#cf').offsetWidth;$('#cf').classList.add('flash')}
+  if(b.dataset.cd){const id=b.dataset.cd;const n=Object.values(S.entries).filter(x=>x.clientId===id).length;if(await ask('Delete '+cname(id)+'?'+(n?' Its '+n+' logged entries will show as "Unknown company".':'')))del('clients',id)}});
+function resetCf(){cEdit=null;$('#cf').reset();$('#cf-t').textContent='Add a company';$('#cf-x').hidden=true}
+$('#cf-x').onclick=resetCf;
+$('#cf').addEventListener('submit',async e=>{e.preventDefault();const id=cEdit||uid();
+  await put('clients',id,{...(S.clients[id]||{}),name:$('#c-name').value.trim(),address:$('#c-addr').value.trim(),taxId:$('#c-tax').value.trim(),email:$('#c-email').value.trim(),rate:r2($('#c-rate').value),sat:$('#c-sat').value?r2($('#c-sat').value):null,sun:$('#c-sun').value?r2($('#c-sun').value):null,minCall:$('#c-min').value?r2($('#c-min').value):null,eveRate:$('#c-everate').value?r2($('#c-everate').value):null,eveStart:$('#c-evestart').value||'',contact:$('#c-contact').value.trim(),phone:$('#c-phone').value.trim(),notes:$('#c-notes').value.trim()});
+  toast('Saved '+$('#c-name').value.trim());resetCf();if(!$('#f-client').value){$('#f-client').value=id}});
+
+/* ---------- details ---------- */
+const SF={'s-name':'name','s-addr':'address','s-tax':'taxId','s-email':'email','s-bsb':'bsb','s-acct':'acct','s-acctname':'acctName','s-ref':'ref','s-prefix':'prefix','s-next':'next','s-due':'due','s-gst':'gst'};
+let sDirty=false;$('#sf').addEventListener('input',()=>sDirty=true);
+function fillDetails(force){if(sDirty&&!force)return;const m=me();for(const k in SF)$('#'+k).value=m[SF[k]]??'';drawLogo()}
+function drawLogo(){const l=me().logo;$('#s-logo-i').hidden=!l;$('#s-logo-x').hidden=!l;if(l)$('#s-logo-i').src=l}
+$('#sf').addEventListener('submit',async e=>{e.preventDefault();const m={...me()};for(const k in SF){const v=$('#'+k).value;m[SF[k]]=['next','due','gst'].includes(SF[k])?(+v||0):v.trim()}
+  await put('config','me',m);sDirty=false;toast('Details saved')});
+$('#s-logo').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
+  const url=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});
+  const s=await imgSize(url);if(!s){toast('That image could not be read.');return}
+  const sc=Math.min(1,600/s[0],240/s[1]);const c=document.createElement('canvas');c.width=Math.round(s[0]*sc);c.height=Math.round(s[1]*sc);
+  const i=new Image();await new Promise(r=>{i.onload=r;i.src=url});c.getContext('2d').drawImage(i,0,0,c.width,c.height);
+  let out=c.toDataURL('image/png');if(out.length>150000){const c2=document.createElement('canvas');c2.width=c.width;c2.height=c.height;const x=c2.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(c,0,0);out=c2.toDataURL('image/jpeg',.85)}
+  await put('config','me',{...me(),logo:out});e.target.value='';drawLogo();toast('Logo added to your invoices')});
+$('#s-logo-x').onclick=async()=>{const m={...me()};delete m.logo;await put('config','me',m);drawLogo()};
+$('#bk-out').onclick=()=>saveFile('subbie-book-backup-'+today()+'.json',new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));
+$('#bk-in').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;let j;try{j=JSON.parse(await f.text())}catch(x){toast('That file is not a backup from this page.');return}
+  if(!await ask('Restore this backup? Matching items are overwritten, others are kept.'))return;
+  for(const c of COLS)for(const[id,o]of Object.entries(j[c]||{}))if(o&&typeof o==='object')await put(c,id,o);e.target.value='';toast('Backup restored')});
+
+/* ---------- render ---------- */
+function render(){
+  keepSel($('#f-client'),()=>clientOpts($('#f-client')));keepSel($('#l-client'),()=>clientOpts($('#l-client'),true));keepSel($('#n-client'),()=>clientOpts($('#n-client')));
+  const dc=me().defaultClient;if(dc&&S.clients[dc])['#f-client','#n-client'].forEach(s=>{if(!$(s).dataset.touched&&!(s==='#f-client'&&editing))$(s).value=dc});
+  if(!editing&&!$('#f-rate').value&&$('#f-client').value)calc('client');
+  const n=me().name;$('#hello').textContent=n?n+' · log your hours by company and site, then invoice them.':'Log your hours by company and site, then invoice them.';
+  drawClock();drawWeek();drawUninvoiced();drawList();drawInvoices();drawClients();
+  if(!$('#n-pick').contains(document.activeElement))drawPick();
+  if(location.hash==='#details')fillDetails();else drawLogo();
+  $('#n-go').textContent='Create '+nextNumber();
+  if(D)preview()}
+if(!HOSTED){$('#bk-note').hidden=false;
+  if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+  let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;$('#install').hidden=false});
+  $('#install').onclick=async()=>{if(!bip)return;bip.prompt();await bip.userChoice.catch(()=>{});bip=null;$('#install').hidden=true};
+  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  if(!standalone&&/iPhone|iPad|iPod/.test(navigator.userAgent))$('#ios-tip').hidden=false}
+['#f-client','#n-client'].forEach(s=>$(s).addEventListener('change',e=>{if(e.isTrusted)e.target.dataset.touched=1}));
+$('#f-date').value=today();setKind('labour');route();render();
+}
+</script>
+</body>
+</html>
