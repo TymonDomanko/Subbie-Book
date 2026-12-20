@@ -123,6 +123,8 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .paper .ft{margin-top:20px;white-space:pre-line}
 .minc{display:flex;gap:10px;align-items:center;margin-top:10px;font-size:15px;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:8px 12px}.minc input{width:20px;min-height:20px;margin:0;flex:none}
 @keyframes fl{from{box-shadow:0 0 0 3px var(--acc)}to{box-shadow:0 0 0 3px transparent}}.flash{animation:fl 1.6s ease-out}
+#sy-body .qr{background:#fff;padding:10px;border-radius:12px;max-width:340px;margin:12px auto}#sy-body .qr svg{display:block;width:100%;height:auto}
+#sy-body video{width:100%;max-height:50vh;border-radius:12px;background:#000;object-fit:cover}#sy-body ol{padding-left:20px}#sy-body textarea{font-size:13px}
 .logo{display:flex;gap:12px;align-items:center;margin-top:10px}.logo img{max-height:60px;max-width:180px;background:#fff;padding:4px;border-radius:6px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:no-preference){nav a,button{transition:background .15s}}
@@ -130,7 +132,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 </head>
 <body>
 <header><div class="wrap">
-  <div class="top"><div><h1>Subbie Book</h1><p id="hello">Log your hours by company and site, then invoice them.</p></div><button id="install" class="p" hidden>Install app</button></div>
+  <div class="top"><div><h1>Subbie Book</h1><p id="hello">Log your hours by company and site, then invoice them.</p></div><div class="acts" style="margin:0"><button id="sync-b" hidden>Sync</button><button id="install" class="p" hidden>Install app</button></div></div>
   <p id="ios-tip" hidden style="margin:10px 0 0;color:#b9c4e0;font-size:14px">To install on iPhone: tap Share, then “Add to Home Screen”.</p>
 </div></header>
 <div class="tabs"><div class="wrap"><nav><a href="#log" data-v="log">Work log</a><a href="#invoices" data-v="invoices">Invoices</a><a href="#clients" data-v="clients">Clients</a><a href="#details" data-v="details">My details</a></nav></div></div>
@@ -218,6 +220,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
       <h3 style="margin-top:18px">GST and reminders</h3>
       <div class="row w"><label>GST<select id="s-gst"><option value="0">Not registered for GST</option><option value="10">Registered for GST (add 10%, “Tax Invoice”)</option></select></label><label>Remind me to clock out after (hours)<input type="number" id="s-remind" min="1" max="24" step="0.5" placeholder="8"></label></div>
       <div class="acts"><button class="p">Save details</button><span class="mute" id="s-note"></span></div>
+      <div id="sync-sec" hidden><h3 style="margin-top:24px">Sync with another device</h3><p class="mute">Swap everything with your other phone or computer: no account, nothing stored online. Open Subbie Book on both, ideally on the same wifi, and scan a code each way.</p><div class="acts"><button type="button" class="p" id="sync-b2">Sync now</button></div></div>
       <h3 style="margin-top:24px">Backup</h3><p class="mute" id="bk-note" hidden>Everything is saved on this phone only. Back up now and then: on a phone you can save the file straight to Google Drive, iCloud or Files. To move to a new phone, restore that file there. Receipt photos are included.</p>
       <div class="acts"><button type="button" id="bk-out">Back up now</button><label style="display:inline-block">Restore from backup<input type="file" id="bk-in" accept=".json,application/json"></label></div>
     </form>
@@ -259,6 +262,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
   <div style="display:grid;gap:10px;margin-top:12px"><button class="p" id="rs-merge">Merge with what's here</button><p class="mute" style="margin:-4px 0 4px">Adds anything new from the file. Where both have the same item, the most recently changed one wins. Use this to bring two devices together.</p>
   <button id="rs-replace">Replace everything here</button><p class="mute" style="margin:-4px 0 4px">Makes this device an exact copy of the file. Anything only on this device is removed.</p>
   <button class="x" id="rs-x">Cancel</button></div></div></div>
+<div class="modal" id="sync"><div class="box small" style="max-width:560px;margin-top:4vh"><h2 id="sy-h">Sync with another device</h2><div id="sy-body"></div><div class="acts"><button id="sy-x">Close</button></div></div></div>
 <div class="modal" id="ask"><div class="box small"><p id="ask-t" style="margin-top:0"></p><div class="acts"><button class="p" id="ask-y">Yes</button><button id="ask-n">Cancel</button></div></div></div>
 <div id="toast" role="status"></div>
 
@@ -296,7 +300,9 @@ function useLocal(msg){if(local)return;local=true;try{Object.assign(S,JSON.parse
   $('#warn').innerHTML='<div class="banner">'+esc(msg)+'</div>';COLS.forEach(c=>loaded.add(c));render()}
 async function put(col,id,obj,keepUpd){obj={...obj,id};if(!keepUpd)obj.upd=Date.now();S[col]={...S[col],[id]:obj};
   if(db){try{await db.doc(col+'/'+id).set(obj)}catch(e){toast('Could not save: '+(e.message||e.code||e))}}else saveLocal();render()}
-async function del(col,id){const o={...S[col]};delete o[id];S[col]=o;
+const TK='subbie-tomb';const getTomb=()=>{try{return JSON.parse(localStorage.getItem(TK)||'{}')}catch(e){return{}}};
+function addTomb(k,ts){try{const t=getTomb();if(!(t[k]>=ts)){t[k]=ts;localStorage.setItem(TK,JSON.stringify(t))}}catch(e){}}
+async function del(col,id){if(!HOSTED)addTomb(col+'/'+id,Date.now());const o={...S[col]};delete o[id];S[col]=o;
   if(db){try{await db.doc(col+'/'+id).delete()}catch(e){toast('Could not delete: '+(e.message||e.code||e))}}else saveLocal();render()}
 const HOSTED=!!window.claude?.use; /* true inside Claude, false on GitHub Pages / installed app */
 /* receipts: Claude assets when hosted, IndexedDB on the device otherwise */
@@ -690,6 +696,75 @@ function checkImport(){const q=new URLSearchParams(location.search).get('company
 function endImport(){$('#imp').classList.remove('on');impData=null;history.replaceState(null,'',location.pathname+location.hash)}
 $('#imp-n').onclick=endImport;
 $('#imp-y').onclick=async()=>{if(!impData)return;const d=impData;await put('clients',uid(),d);toast(d.name+' added to your companies');endImport();location.hash='clients'};
+/* ---------- sync: two devices connect directly (WebRTC) after swapping codes by QR ---------- */
+const loadJS=src=>new Promise((ok,no)=>{if(document.querySelector('script[data-src="'+src+'"]'))return ok();const s=document.createElement('script');s.src=src;s.dataset.src=src;s.onload=ok;s.onerror=()=>no(new Error('Could not load '+src));document.head.append(s)});
+const toB64=u=>{let s='';u.forEach(x=>s+=String.fromCharCode(x));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const fromB64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+async function zip(t){const s=new Blob([t]).stream().pipeThrough(new CompressionStream('deflate-raw'));return new Uint8Array(await new Response(s).arrayBuffer())}
+async function unzip(u){const s=new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return await new Response(s).text()}
+const packSDP=async d=>'SB1.'+d.type[0]+'.'+toB64(await zip(d.sdp));
+async function unpackSDP(code){const m=String(code).trim().match(/SB1\.([oa])\.([A-Za-z0-9_-]+)/);if(!m)throw new Error('That is not a Subbie Book sync code.');return{type:m[1]==='o'?'offer':'answer',sdp:await unzip(fromB64(m[2]))}}
+let SY=null;const sy=$('#sy-body');
+function syEnd(){try{SY?.stream?.getTracks().forEach(t=>t.stop())}catch(e){}try{SY?.pc?.close()}catch(e){}SY=null}
+function syClose(){syEnd();$('#sync').classList.remove('on')}
+$('#sy-x').onclick=syClose;
+function syStep(html){sy.innerHTML=html}
+function syStart(){syEnd();$('#sync').classList.add('on');
+  syStep('<p class="mute">Open Subbie Book on both devices, on the same wifi if you can. Pick <b>Start</b> on one and <b>Join</b> on the other.</p><div class="acts"><button class="p" id="sy-a">Start here</button><button id="sy-j">Join</button></div>');
+  $('#sy-a').onclick=syHost;$('#sy-j').onclick=syJoinPick}
+$('#sync-b').onclick=syStart;$('#sync-b2').onclick=syStart;
+function newPC(){const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});return pc}
+const iceDone=pc=>new Promise(ok=>{if(pc.iceGatheringState==='complete')return ok();const t=setTimeout(ok,4000);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);ok()}})});
+async function showCode(code,title,next){await loadJS('qrcode.js');const q=qrcode(0,'L');q.addData(code);q.make();
+  syStep('<p><b>'+esc(title)+'</b></p><div class="qr">'+q.createSvgTag({cellSize:4,margin:2,scalable:true})+'</div>'+
+   '<details><summary class="mute">No camera? Use the code instead</summary><p class="mute">Copy this code, send it to your other device (by message or email to yourself), then paste it there.</p><textarea readonly rows="3" id="sy-code"></textarea><div class="acts"><button id="sy-copy">Copy code</button>'+(navigator.share?'<button id="sy-share">Send code</button>':'')+'</div></details>'+(next||''));
+  $('#sy-code').value=code;$('#sy-copy').onclick=async()=>{try{await navigator.clipboard.writeText(code);toast('Code copied')}catch(e){$('#sy-code').select()}};
+  if($('#sy-share'))$('#sy-share').onclick=()=>navigator.share({text:code}).catch(()=>{})}
+async function getCode(prompt,onCode){
+  syStep('<p><b>'+esc(prompt)+'</b></p><div class="acts"><button class="p" id="sy-scan">Scan with camera</button><button id="sy-paste">Paste code</button></div><div id="sy-in"></div>');
+  $('#sy-scan').onclick=async()=>{try{onCode(await scanQR($('#sy-in')))}catch(e){if(e.message!=='cancel')toast(e.message||'Camera not available. Paste the code instead.')}};
+  $('#sy-paste').onclick=()=>{$('#sy-in').innerHTML='<textarea rows="4" id="sy-pin" placeholder="Paste the code from the other device"></textarea><div class="acts"><button class="p" id="sy-use">Use this code</button></div>';
+    $('#sy-use').onclick=()=>onCode($('#sy-pin').value)}}
+async function scanQR(box){if(!navigator.mediaDevices?.getUserMedia)throw new Error('This device cannot use its camera here. Paste the code instead.');
+  box.innerHTML='<video playsinline muted></video><div class="acts"><button id="sy-stop">Stop camera</button></div>';const v=box.querySelector('video');
+  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});if(SY)SY.stream=stream;v.srcObject=stream;await v.play();
+  let det=null;try{if('BarcodeDetector'in window&&(await BarcodeDetector.getSupportedFormats()).includes('qr_code'))det=new BarcodeDetector({formats:['qr_code']})}catch(e){}
+  if(!det)await loadJS('jsQR.js');const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+  return await new Promise((ok,no)=>{let stop=false;const end=(f,x)=>{stop=true;stream.getTracks().forEach(t=>t.stop());box.innerHTML='';f(x)};
+    box.querySelector('#sy-stop').onclick=()=>end(no,new Error('cancel'));
+    const tick=async()=>{if(stop||!SY)return end(no,new Error('cancel'));let txt=null;
+      try{if(det){const r=await det.detect(v);txt=r[0]?.rawValue}else if(v.videoWidth){const sc=Math.min(1,800/v.videoWidth);cv.width=v.videoWidth*sc;cv.height=v.videoHeight*sc;cx.drawImage(v,0,0,cv.width,cv.height);txt=jsQR(cx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height,{inversionAttempts:'dontInvert'})?.data}}catch(e){}
+      if(txt&&txt.startsWith('SB1.'))end(ok,txt);else setTimeout(tick,150)};tick()})}
+function wire(dc){dc.binaryType='arraybuffer';SY.dc=dc;let buf=[],want=0;
+  dc.onopen=()=>sendAll();dc.onmessage=async ev=>{const m=JSON.parse(ev.data);
+    if(m.t==='part'){buf[m.i]=m.d;want=m.n;if(buf.filter(x=>x!=null).length===want){const j=JSON.parse(buf.join(''));buf=[];await gotData(j)}}
+    else if(m.t==='done'){SY.theyDone=true;finish()}};
+  dc.onclose=()=>{if(SY&&!SY.finished)syStep('<p>The connection closed before the sync finished. Try again.</p>')}}
+async function payload(){const out={v:1,data:{},tomb:getTomb(),receipts:{}};COLS.forEach(c=>out.data[c]=S[c]);
+  for(const e of Object.values(S.entries))if(e.receiptId?.startsWith('i:')){try{const b=await receiptBlob(e.receiptId);if(b)out.receipts[e.receiptId]=await blobToURL(b)}catch(x){}}return JSON.stringify(out)}
+async function sendAll(){syStep('<p><b>Connected.</b> Swapping your work…</p>');const s=await payload(),N=16000,n=Math.ceil(s.length/N)||1;
+  for(let i=0;i<n;i++){while(SY.dc.bufferedAmount>1e6)await new Promise(r=>setTimeout(r,50));SY.dc.send(JSON.stringify({t:'part',i,n,d:s.slice(i*N,(i+1)*N)}))}}
+async function mergeIn(j){const st={add:0,upd:0,rm:0};const myT=getTomb();
+  for(const c of COLS)for(const[id,o]of Object.entries(j.data?.[c]||j[c]||{})){if(!o||typeof o!=='object')continue;
+    if(c==='config'&&id==='meta')continue;const cur=S[c][id],t=myT[c+'/'+id]||0;
+    if(!cur){if(t>=(+o.upd||0))continue;await put(c,id,o,true);st.add++}else if((+o.upd||0)>(+cur.upd||0)){await put(c,id,o,true);st.upd++}}
+  for(const[k,ts]of Object.entries(j.tomb||{})){const[c,id]=k.split('/');const cur=S[c]?.[id];if(cur&&(+cur.upd||0)<=ts){await del(c,id);st.rm++}addTomb(k,ts)}
+  for(const[ref,url]of Object.entries(j.receipts||{}))if(ref.startsWith('i:')&&String(url).startsWith('data:image/')){try{if(!(await receiptBlob(ref))){const b=await(await fetch(url)).blob();await idbDo('readwrite',s=>s.put(b,ref.slice(2)))}}catch(x){}}
+  const m=me(),hi=Math.max(0,...Object.values(S.invoices).map(i=>+(String(i.number).match(/(\d+)\s*$/)||[])[1]||0));if(hi>=(+m.next||1))await put('config','me',{...m,next:hi+1});
+  return st}
+async function gotData(j){SY.stats=await mergeIn(j);SY.got=true;SY.dc.send(JSON.stringify({t:'done'}));finish()}
+function finish(){if(!SY||!SY.got||!SY.theyDone||SY.finished)return;SY.finished=true;const s=SY.stats;
+  syStep('<p><b>Sync done.</b></p><p>'+(s.add||s.upd||s.rm?[s.add&&s.add+' new item'+(s.add>1?'s':'')+' added',s.upd&&s.upd+' updated',s.rm&&s.rm+' removed'].filter(Boolean).join(', ')+' on this device.':'This device was already up to date.')+' The other device has everything from here too.</p>');
+  setTimeout(()=>{try{SY?.pc?.close()}catch(e){}},1500)}
+function watchFail(pc){pc.addEventListener('connectionstatechange',()=>{if(SY&&!SY.finished&&pc.connectionState==='failed')syStep('<p><b>Could not connect.</b> Put both devices on the same wifi, then try again. Some work or public networks block this.</p><div class="acts"><button class="p" id="sy-again">Try again</button></div>'),$('#sy-again')&&($('#sy-again').onclick=syStart)})}
+async function syHost(){SY={};const pc=SY.pc=newPC();watchFail(pc);wire(pc.createDataChannel('sync'));
+  syStep('<p class="mute">Making a code…</p>');await pc.setLocalDescription(await pc.createOffer());await iceDone(pc);const code=await packSDP(pc.localDescription);
+  await showCode(code,'1. On your other device, tap Join and scan this code.','<div class="acts"><button class="p" id="sy-next">Next: scan their code</button></div>');
+  $('#sy-next').onclick=()=>getCode('2. Now scan the code showing on your other device.',async c=>{try{const d=await unpackSDP(c);if(d.type!=='answer')throw new Error('That is the code from this device. Scan the one on the other device.');
+    await pc.setRemoteDescription(d);syStep('<p class="mute">Connecting…</p>')}catch(e){toast(e.message)}})}
+function syJoinPick(){SY={};getCode('Scan the code showing on your other device.',async c=>{try{const d=await unpackSDP(c);if(d.type!=='offer')throw new Error('Scan the first code from the device that tapped Start.');
+  const pc=SY.pc=newPC();watchFail(pc);pc.ondatachannel=e=>wire(e.channel);await pc.setRemoteDescription(d);await pc.setLocalDescription(await pc.createAnswer());await iceDone(pc);
+  await showCode(await packSDP(pc.localDescription),'Now scan this code with your first device.','<p class="mute">It connects by itself once they scan it.</p>')}catch(e){toast(e.message)}})}
 function render(){drawStart();drawBackupNudge();syncReminder();
   keepSel($('#f-client'),()=>clientOpts($('#f-client')));keepSel($('#l-client'),()=>clientOpts($('#l-client'),true));keepSel($('#n-client'),()=>clientOpts($('#n-client')));
   const dc=me().defaultClient;if(dc&&S.clients[dc])['#f-client','#n-client'].forEach(s=>{if(!$(s).dataset.touched&&!(s==='#f-client'&&editing))$(s).value=dc});
@@ -700,7 +775,7 @@ function render(){drawStart();drawBackupNudge();syncReminder();
   if(location.hash==='#details')fillDetails();else drawLogo();
   $('#n-go').textContent='Create '+nextNumber();
   if(D)preview()}
-if(!HOSTED){$('#bk-note').hidden=false;
+if(!HOSTED){$('#bk-note').hidden=false;if(window.RTCPeerConnection&&window.CompressionStream){$('#sync-b').hidden=false;$('#sync-sec').hidden=false}
   if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
   let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;$('#install').hidden=false});
   $('#install').onclick=async()=>{if(!bip)return;bip.prompt();await bip.userChoice.catch(()=>{});bip=null;$('#install').hidden=true};

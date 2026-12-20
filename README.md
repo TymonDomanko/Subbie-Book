@@ -21,7 +21,11 @@ It works offline once installed.
 
 ## Your data
 
-Everything stays on your own device, in the browser's storage. Nothing is sent anywhere. Download a backup from **My details** now and then, and use it to move to a new phone. Receipt photos aren't included in the backup.
+Everything stays on your own device, in the browser's storage. There's no account and no server.
+
+- **Sync:** tap **Sync** on two devices (phone or computer) and scan a code each way. They connect directly and swap everything, including receipt photos and things you deleted. Works best on the same wifi. A public STUN server (Google's) helps the two devices find each other; your data never goes through it.
+- **Backup:** **My details → Back up now** saves a file (to Drive, iCloud or Files on a phone). **Restore** can merge it in or replace everything.
+- **Use my location** sends your GPS position to OpenStreetMap's address lookup to get the street name. Nothing else is sent.
 
 ## Files
 
@@ -29,3 +33,5 @@ Everything stays on your own device, in the browser's storage. Nothing is sent a
 - `sw.js`: offline support
 - `manifest.webmanifest` and `icon-*.png`: what makes it installable
 - `jspdf.umd.min.js`: [jsPDF](https://github.com/parallax/jsPDF) 2.5.1 (MIT), which makes the PDFs
+- `qrcode.js`: [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 1.4.4 (MIT), sync codes
+- `jsQR.js`: [jsQR](https://github.com/cozmo/jsQR) 1.4.0 (Apache 2.0), scans sync codes on devices without a built-in scanner
