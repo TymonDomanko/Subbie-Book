@@ -246,6 +246,11 @@ td.n,th.n{text-align:right;white-space:nowrap}
   <p style="margin:8px 0 0"><b>To:</b> <span id="m-to"></span><br><b>Subject:</b> <span id="m-sub"></span></p>
   <pre id="m-body" style="white-space:pre-wrap;font-family:inherit;font-size:14px;line-height:1.45;background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:10px;max-height:40vh;overflow:auto"></pre>
   <div class="acts"><a id="m-open" class="btn p" href="#" target="_blank" rel="noopener">Open in email app</a><button id="m-copy">Copy text</button><button id="m-x">Close</button></div></div></div>
+<div class="modal" id="sh"><div class="box small" style="max-width:520px;margin-top:12vh"><h2 id="sh-t">Share company</h2><p class="mute" id="sh-s" style="margin-top:-4px"></p>
+  <input id="sh-link" readonly aria-label="Share link"><div class="acts"><button class="p" id="sh-copy">Copy link</button><button id="sh-x">Close</button></div></div></div>
+<div class="modal" id="imp"><div class="box small" style="max-width:520px;margin-top:12vh"><h2>Add a shared company?</h2><p class="mute" style="margin-top:-4px">Someone sent you this company's details for Subbie Book.</p>
+  <div id="imp-d" style="white-space:pre-line;background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:10px 12px"></div><p class="mute" id="imp-dup" hidden></p>
+  <div class="acts"><button class="p" id="imp-y">Add company</button><button id="imp-n">No thanks</button></div></div></div>
 <div class="modal" id="ask"><div class="box small"><p id="ask-t" style="margin-top:0"></p><div class="acts"><button class="p" id="ask-y">Yes</button><button id="ask-n">Cancel</button></div></div></div>
 <div id="toast" role="status"></div>
 
@@ -305,7 +310,7 @@ async function saveFile(name,blob){
   if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:name});return}catch(e){if(e.name==='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);toast('Saved '+name)}
 (async()=>{await null;
-  if(!HOSTED){local=true;try{Object.assign(S,JSON.parse(localStorage.getItem(LK)||'{}'))}catch(e){}COLS.forEach(c=>loaded.add(c));navigator.storage?.persist?.();render();return}
+  if(!HOSTED){local=true;try{Object.assign(S,JSON.parse(localStorage.getItem(LK)||'{}'))}catch(e){}COLS.forEach(c=>loaded.add(c));navigator.storage?.persist?.();render();checkImport();return}
   const timer=setTimeout(()=>{if(loaded.size<COLS.length)useLocal('Could not reach your saved data, so this browser is keeping it for now. Open the page on claude.ai to sync.')},10000);
   try{db=await window.claude?.use?.('db')}catch(e){db=null}
   if(!db){clearTimeout(timer);useLocal('Saving is only on this browser right now. Open the page on claude.ai while signed in to keep it everywhere.');return}
@@ -564,10 +569,11 @@ async function downloadPdf(inv){if(!inv)return;if(!window.jspdf){toast('The PDF 
 let cEdit=null;
 function drawClients(){const cs=clientsSorted();
   $('#c-list').innerHTML=cs.length?cs.map(c=>{const n=Object.values(S.entries).filter(e=>e.clientId===c.id).length;
-    const def=me().defaultClient===c.id;return'<div class="sum"><div><b>'+esc(c.name)+'</b>'+(def?' <span class="chip paid">Default</span>':'')+'<div class="mute">$'+num(c.rate||0)+'/h'+(c.sat?' · Sat $'+num(c.sat):'')+(c.sun?' · Sun $'+num(c.sun):'')+(c.eveRate?' · Evening $'+num(c.eveRate)+(c.eveStart?' from '+hhmm(c.eveStart):''):'')+(c.minCall?' · Min call '+qtyS(c.minCall)+' h':'')+(c.roundTo?' · Rounds '+(c.roundDir==='up'?'up ':c.roundDir==='down'?'down ':'')+'to '+c.roundTo+' min':'')+' · '+n+' entr'+(n===1?'y':'ies')+'</div>'+((c.contact||c.phone||c.email)?'<div class="mute">'+[c.contact,c.phone,c.email].filter(Boolean).map(esc).join(' · ')+'</div>':'')+(c.notes?'<div class="mute" style="white-space:pre-line">'+esc(c.notes)+'</div>':'')+'</div><span>'+(def?'<button class="sm x" data-cundef="1">Remove default</button> ':'<button class="sm x" data-cdef="'+esc(c.id)+'">Make default</button> ')+'<button class="sm" data-ce="'+esc(c.id)+'">Edit</button> <button class="sm x" data-cd="'+esc(c.id)+'">Delete</button></span></div>'}).join(''):'<p class="mute">'+(loaded.size<COLS.length?'Loading…':'No companies yet. Add the first one here.')+'</p>'}
+    const def=me().defaultClient===c.id;return'<div class="sum"><div><b>'+esc(c.name)+'</b>'+(def?' <span class="chip paid">Default</span>':'')+'<div class="mute">$'+num(c.rate||0)+'/h'+(c.sat?' · Sat $'+num(c.sat):'')+(c.sun?' · Sun $'+num(c.sun):'')+(c.eveRate?' · Evening $'+num(c.eveRate)+(c.eveStart?' from '+hhmm(c.eveStart):''):'')+(c.minCall?' · Min call '+qtyS(c.minCall)+' h':'')+(c.roundTo?' · Rounds '+(c.roundDir==='up'?'up ':c.roundDir==='down'?'down ':'')+'to '+c.roundTo+' min':'')+' · '+n+' entr'+(n===1?'y':'ies')+'</div>'+((c.contact||c.phone||c.email)?'<div class="mute">'+[c.contact,c.phone,c.email].filter(Boolean).map(esc).join(' · ')+'</div>':'')+(c.notes?'<div class="mute" style="white-space:pre-line">'+esc(c.notes)+'</div>':'')+'</div><span>'+(def?'<button class="sm x" data-cundef="1">Remove default</button> ':'<button class="sm x" data-cdef="'+esc(c.id)+'">Make default</button> ')+'<button class="sm" data-ce="'+esc(c.id)+'">Edit</button> <button class="sm x" data-cshare="'+esc(c.id)+'">Share</button> <button class="sm x" data-cd="'+esc(c.id)+'">Delete</button></span></div>'}).join(''):'<p class="mute">'+(loaded.size<COLS.length?'Loading…':'No companies yet. Add the first one here.')+'</p>'}
 $('#c-list').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.cundef){const m={...me()};delete m.defaultClient;await put('config','me',m);['#f-client','#n-client'].forEach(s=>{if(!editing||s!=='#f-client'){$(s).value='';delete $(s).dataset.touched}});drawPick();toast('No default company now');return}
   if(b.dataset.cdef){const id=b.dataset.cdef;await put('config','me',{...me(),defaultClient:id});['#f-client','#n-client'].forEach(s=>{if(!editing||s!=='#f-client'){$(s).value=id;delete $(s).dataset.touched}});calc('client');drawPick();toast(cname(id)+' is now your default company');return}
+  if(b.dataset.cshare){shareClient(S.clients[b.dataset.cshare]);return}
   if(b.dataset.ce){const c=S.clients[b.dataset.ce];cEdit=c.id;$('#cf-t').textContent='Edit '+c.name;$('#cf-x').hidden=false;
     $('#c-name').value=c.name||'';$('#c-addr').value=c.address||'';$('#c-tax').value=c.taxId||'';$('#c-email').value=c.email||'';$('#c-rate').value=c.rate||'';$('#c-sat').value=c.sat||'';$('#c-sun').value=c.sun||'';$('#c-min').value=c.minCall||'';$('#c-round').value=c.roundTo?String(c.roundTo):'';$('#c-rdir').value=c.roundDir||'nearest';$('#c-everate').value=c.eveRate||'';$('#c-evestart').value=c.eveStart||'';$('#c-contact').value=c.contact||'';$('#c-phone').value=c.phone||'';$('#c-notes').value=c.notes||'';$('#cf').scrollIntoView({behavior:'smooth',block:'start'});$('#c-name').focus({preventScroll:true});$('#cf').classList.remove('flash');void $('#cf').offsetWidth;$('#cf').classList.add('flash')}
   if(b.dataset.cd){const id=b.dataset.cd;const n=Object.values(S.entries).filter(x=>x.clientId===id).length;if(await ask('Delete '+cname(id)+'?'+(n?' Its '+n+' logged entries will show as "Unknown company".':'')))del('clients',id)}});
@@ -601,6 +607,29 @@ $('#bk-in').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)
 function drawStart(){const st=[[!!me().name,'#details','Add your details','name, ABN and bank details for your invoices'],[clientsSorted().length>0,'#clients','Add a company you work for','their address and your rates'],[Object.keys(S.entries).length>0,'#log','Log your first shift','clock in, or type your start and finish']];
   const show=loaded.size===COLS.length&&!st.every(s=>s[0])&&!Object.keys(S.invoices).length;$('#start').hidden=!show;if(!show)return;
   $('#start-l').innerHTML=st.map((s,i)=>'<li class="'+(s[0]?'ok':'')+'"><i>'+(s[0]?'✓':i+1)+'</i><div>'+(i<2?'<a href="'+s[1]+'">'+s[2]+'</a>':'<span>'+s[2]+'</span>')+'<div class="mute">'+s[3]+'</div></div></li>').join('')}
+/* ---------- share a company ---------- */
+const PAGES='https://tymondomanko.github.io/Subbie-Book/';
+const SHARE_KEYS=['name','address','taxId','email','contact','phone','rate','sat','sun','eveRate','eveStart','minCall','roundTo','roundDir'];
+const b64e=s=>{let b='';new TextEncoder().encode(s).forEach(x=>b+=String.fromCharCode(x));return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const b64d=s=>{const b=atob(s.replace(/-/g,'+').replace(/_/g,'/'));return new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0)))};
+function clientSummary(c){return[c.name,...lines(c.address),c.taxId&&'ABN: '+c.taxId,[c.contact,c.phone,c.email].filter(Boolean).join(' · '),
+  'Rate $'+num(c.rate||0)+'/h'+(c.sat?', Sat $'+num(c.sat):'')+(c.sun?', Sun $'+num(c.sun):'')+(c.eveRate?', evening $'+num(c.eveRate)+(c.eveStart?' from '+hhmm(c.eveStart):''):''),
+  c.minCall&&'Minimum call '+qtyS(c.minCall)+' h',c.roundTo&&'Rounds '+(c.roundDir&&c.roundDir!=='nearest'?c.roundDir+' ':'')+'to '+c.roundTo+' min'].filter(Boolean).join('\n')}
+async function shareClient(c){if(!c)return;const o={};SHARE_KEYS.forEach(k=>{if(c[k]!=null&&c[k]!=='')o[k]=c[k]});
+  const url=PAGES+'?company='+b64e(JSON.stringify(o));
+  if(!HOSTED&&matchMedia('(pointer:coarse)').matches&&navigator.share){try{await navigator.share({title:c.name+' for Subbie Book',text:'Add '+c.name+' to your Subbie Book:',url});return}catch(e){if(e.name==='AbortError')return}}
+  $('#sh-t').textContent='Share '+c.name;$('#sh-s').textContent='Anyone who opens this link can add '+c.name+' to their Subbie Book, with its address, ABN, contact and rates. Your notes, work and invoices are not included.';
+  $('#sh-link').value=url;$('#sh').classList.add('on');$('#sh-link').select()}
+$('#sh-x').onclick=()=>$('#sh').classList.remove('on');
+$('#sh-copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#sh-link').value);toast('Link copied')}catch(e){$('#sh-link').select();toast('Press and hold the link to copy it.')}};
+let impData=null;
+function checkImport(){const q=new URLSearchParams(location.search).get('company');if(!q)return;
+  try{const o=JSON.parse(b64d(q));impData={};SHARE_KEYS.forEach(k=>{if(o[k]!=null)impData[k]=typeof o[k]==='number'?o[k]:String(o[k]).slice(0,500)});if(!impData.name)throw 0}catch(e){toast('That shared company link is broken.');impData=null;history.replaceState(null,'',location.pathname+location.hash);return}
+  $('#imp-d').textContent=clientSummary(impData);const dup=clientsSorted().find(c=>(c.name||'').toLowerCase()===impData.name.toLowerCase());
+  $('#imp-dup').hidden=!dup;$('#imp-dup').textContent=dup?'You already have a company called '+dup.name+'. Adding this one makes a second copy.':'';$('#imp').classList.add('on')}
+function endImport(){$('#imp').classList.remove('on');impData=null;history.replaceState(null,'',location.pathname+location.hash)}
+$('#imp-n').onclick=endImport;
+$('#imp-y').onclick=async()=>{if(!impData)return;const d=impData;await put('clients',uid(),d);toast(d.name+' added to your companies');endImport();location.hash='clients'};
 function render(){drawStart();
   keepSel($('#f-client'),()=>clientOpts($('#f-client')));keepSel($('#l-client'),()=>clientOpts($('#l-client'),true));keepSel($('#n-client'),()=>clientOpts($('#n-client')));
   const dc=me().defaultClient;if(dc&&S.clients[dc])['#f-client','#n-client'].forEach(s=>{if(!$(s).dataset.touched&&!(s==='#f-client'&&editing))$(s).value=dc});
