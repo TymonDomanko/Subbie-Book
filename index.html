@@ -76,6 +76,7 @@ button.x{border-color:transparent;background:transparent;color:var(--mute)}
 button:disabled{opacity:.5;cursor:default}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+@media(max-width:600px){#f-kind{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%}#f-kind button{padding:0 4px;font-size:14px}}
 .seg button{border:0;border-radius:0}.seg button.on{background:var(--band);color:#fff}
 .mute{color:var(--mute);font-size:14px}
 .big{font:700 34px/1 "Red Hat Display",sans-serif}
@@ -143,7 +144,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
         <div class="clock"><div><div id="clk-t" style="font:700 20px 'Red Hat Display',system-ui,sans-serif">Not clocked in</div><div class="mute" id="clk-s">Pick a company and site below, then clock in when you start.</div></div><div class="acts" style="margin:0"><button id="brk-b" hidden>Start break</button><button class="p" id="clk-b">Clock in now</button></div></div>
         <form class="card" id="f">
           <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h2 id="f-title" style="margin:0">Log work</h2>
-            <div class="seg" id="f-kind"><button type="button" data-k="labour" class="on">Hours</button><button type="button" data-k="other">Other item</button><button type="button" data-k="expense">Reimburse</button></div></div>
+            <div class="seg" id="f-kind"><button type="button" data-k="labour" class="on">Hours</button><button type="button" data-k="fixed">Fixed</button><button type="button" data-k="other">Other item</button><button type="button" data-k="expense">Reimburse</button></div></div>
           <div class="row"><label>Date<input type="date" id="f-date" required></label><label>Company<select id="f-client" required></select></label></div>
           <div class="row w"><label><span id="f-site-l">Site / location</span><input id="f-site" placeholder="e.g. 12 Main St (Smith Builders)"></label></div>
           <div class="row lab c3 l2"><label>Start<input type="time" id="f-start"></label><label>Finish<input type="time" id="f-end"></label><label>Break (min)<input type="number" id="f-brk" min="0" step="5" value="0"></label></div>
@@ -332,15 +333,15 @@ addEventListener('hashchange',route);
 
 /* ---------- log form ---------- */
 let kind='labour',editing=null,descTouched=false;
-function setKind(k){const was=kind;kind=k;$$('#f-kind button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));const ex=k==='expense';
-  $$('.lab').forEach(x=>x.hidden=k!=='labour');$('#f-site-l').textContent=k==='labour'?'Site / location':ex?'What you paid for':'What it was for';
-  $('#f-site').placeholder=k==='labour'?'e.g. 12 Main St (Smith Builders)':ex?'e.g. Parking at 12 Main St':'e.g. Materials pickup for Friday job';$('#f-qty-l').textContent=k==='labour'?'Hours':'Quantity';
-  $('#f-qty-w').hidden=ex;$('#f-amt-w').hidden=ex;$('#f-rc-row').hidden=!ex;$('#f-rate-l').textContent=ex?'Amount paid ($)':'Rate ($)';
-  if(ex!==(was==='expense'))$('#f-rate').value='';if(ex)$('#f-qty').value=1;
+function setKind(k){const was=kind;kind=k;$$('#f-kind button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));const ex=k==='expense',fx=k==='fixed',flat=ex||fx;
+  $$('.lab').forEach(x=>x.hidden=k!=='labour');$('#f-site-l').textContent=k==='labour'?'Site / location':ex?'What you paid for':fx?'The job':'What it was for';
+  $('#f-site').placeholder=k==='labour'?'e.g. 12 Main St (Smith Builders)':ex?'e.g. Parking at 12 Main St':fx?'e.g. Install shopfront signage at 12 Main St':'e.g. Materials pickup for Friday job';$('#f-qty-l').textContent=k==='labour'?'Hours':'Quantity';
+  $('#f-qty-w').hidden=flat;$('#f-amt-w').hidden=flat;$('#f-rc-row').hidden=!ex;$('#f-rate-l').textContent=ex?'Amount paid ($)':fx?'Price ($)':'Rate ($)';$('#f-qty-w').parentElement.classList.toggle('c3',!flat);
+  if(flat!==(was==='expense'||was==='fixed')||(flat&&was!==k))$('#f-rate').value='';if(flat)$('#f-qty').value=1;
   if(k==='other'&&!$('#f-qty').value)$('#f-qty').value=1;calc()}
 let qtyManual=false,curParts=null;
 function descFor(s,e,eve){const d=$('#f-date').value,site=$('#f-site').value.trim();if(!d)return'';const parts=[WD[pd(d).getDay()]+(eve?' Evening':'')+' Labour'];if(site)parts.push(site);if(s&&e)parts.push(hhmm(s)+' - '+hhmm(e));return parts.join(' - ')}
-function autoDesc(){if(kind==='other')return $('#f-site').value.trim();if(kind==='expense'){const s=$('#f-site').value.trim();return'Reimbursement'+(s?' - '+s:'')}return descFor($('#f-start').value,$('#f-end').value,false)}
+function autoDesc(){if(kind==='other')return $('#f-site').value.trim();if(kind==='expense'){const s=$('#f-site').value.trim();return'Reimbursement'+(s?' - '+s:'')}if(kind==='fixed'){const s=$('#f-site').value.trim(),d=$('#f-date').value;return(d?WD[pd(d).getDay()]+' - ':'')+(s||'Fixed price job')}return descFor($('#f-start').value,$('#f-end').value,false)}
 const toT=m=>{m=((m%1440)+1440)%1440;return p2(Math.floor(m/60))+':'+p2(m%60)};
 const eveDay=()=>{const d=$('#f-date').value;if(!d)return false;const w=pd(d).getDay();return w>=1&&w<=5};
 function plan(){const s=mins($('#f-start').value),e0=mins($('#f-end').value);if(s==null||e0==null)return null;const e=e0<=s?e0+1440:e0;
@@ -353,7 +354,7 @@ function plan(){const s=mins($('#f-start').value),e0=mins($('#f-end').value);if(
 function calc(src){
   if(src==='client'||src==='date'||src==='time')qtyManual=false;
   const cid=$('#f-client').value,c=client(cid);
-  if(kind!=='expense'&&(src==='client'||src==='date'||!$('#f-rate').value)&&cid&&$('#f-date').value)$('#f-rate').value=rateFor(cid,$('#f-date').value)||'';
+  if(kind!=='expense'&&kind!=='fixed'&&(src==='client'||src==='date'||!$('#f-rate').value)&&cid&&$('#f-date').value)$('#f-rate').value=rateFor(cid,$('#f-date').value)||'';
   if(src==='client'){$('#f-eve').value=c.eveStart||'';$('#f-everate').value=c.eveRate||''}
   $('#f-eve-row').hidden=!(kind==='labour'&&c.eveRate&&eveDay());
   const P=kind==='labour'&&!qtyManual?plan():null;curParts=null;
@@ -392,7 +393,7 @@ $('#f-rc-x').onclick=()=>{rcBlob=null;rcKeep=null;$('#f-receipt').value='';showR
 $('#f').addEventListener('submit',async ev=>{ev.preventDefault();
   if(!$('#f-client').value){if(clientsSorted().length){toast('Select a company first.');$('#f-client').focus()}else{toast('Add the company first, under Clients.');location.hash='clients'}return}
   const qty=+$('#f-qty').value;if(!qty){toast(kind==='labour'?'Enter a start and finish time, or the hours.':'Enter a quantity.');return}
-  if(kind==='expense'&&!(+$('#f-rate').value)){toast('Enter the amount you paid.');$('#f-rate').focus();return}
+  if((kind==='expense'||kind==='fixed')&&!(+$('#f-rate').value)){toast(kind==='fixed'?'Enter the price for the job.':'Enter the amount you paid.');$('#f-rate').focus();return}
   let receiptId=kind==='expense'?rcKeep:null;if(kind==='expense'&&rcBlob){try{receiptId=await saveReceipt(rcBlob)}catch(x){toast('Receipt photo could not be saved: '+(x?.message||x?.code||x))}}
   const old=editing?S.entries[editing]:{};
   const e={...old,kind,date:$('#f-date').value,clientId:$('#f-client').value,site:$('#f-site').value.trim(),start:kind==='labour'?$('#f-start').value:'',end:kind==='labour'?$('#f-end').value:'',brk:kind==='labour'?(+$('#f-brk').value||0):0,qty:r2(qty),rate:r2($('#f-rate').value),desc:$('#f-desc').value.trim()||autoDesc(),minApplied:kind==='labour'&&!$('#f-min-row').hidden&&$('#f-min').checked,invoiceId:old.invoiceId||null,saved:old.saved||Date.now(),receiptId:receiptId||null};
@@ -400,7 +401,7 @@ $('#f').addEventListener('submit',async ev=>{ev.preventDefault();
   if(kind==='labour'&&curParts&&curParts.length>1){for(const[k,x]of curParts.entries())await put('entries',k?uid():id,{...e,start:x.start,end:x.end,brk:k?0:e.brk,qty:x.qty,rate:x.rate,evening:x.eve,desc:descFor(x.start,x.end,x.eve),saved:k?Date.now()+k:e.saved});
     toast('Saved as 2 lines: day and evening');resetForm(keep);return}
   if(kind==='labour'&&curParts&&curParts.length===1){e.rate=curParts[0].rate;e.evening=curParts[0].eve}
-  await put('entries',id,e);toast(editing?'Entry updated':kind==='expense'?'Saved $'+num(e.rate)+' reimbursement for '+cname(e.clientId):'Saved: '+qtyS(e.qty)+(kind==='labour'?' h':'')+' for '+cname(e.clientId));resetForm(keep)});
+  await put('entries',id,e);toast(editing?'Entry updated':kind==='expense'?'Saved $'+num(e.rate)+' reimbursement for '+cname(e.clientId):kind==='fixed'?'Saved $'+num(e.rate)+' fixed price job for '+cname(e.clientId):'Saved: '+qtyS(e.qty)+(kind==='labour'?' h':'')+' for '+cname(e.clientId));resetForm(keep)});
 
 /* ---------- clock ---------- */
 const nowT=()=>{const d=new Date();return p2(d.getHours())+':'+p2(d.getMinutes())};
@@ -443,7 +444,7 @@ function drawList(){const c=$('#l-client').value,m=$('#l-month').value;
   const g={};es.forEach(e=>(g[e.date]=g[e.date]||[]).push(e));
   $('#list').innerHTML=Object.keys(g).map(d=>{const l=g[d];const h=r2(l.filter(isLab).reduce((a,e)=>a+(+e.qty||0),0));
     return'<div class="day"><h3>'+WD[pd(d).getDay()]+' '+fd(d)+(h?' · '+qtyS(h)+' h':'')+'</h3>'+l.map(e=>{const inv=e.invoiceId&&S.invoices[e.invoiceId];
-      return'<div class="ent"><div><div class="d">'+esc(e.desc)+'</div><div class="mute">'+esc(cname(e.clientId))+' · '+(e.kind==='expense'?'Reimbursement'+(e.receiptId?' · <a href="#" data-rc="'+esc(e.receiptId)+'">receipt</a>':''):qtyS(e.qty)+(e.kind==='other'?' × ':' h × ')+'$'+num(e.rate))+' '+(inv?'<span class="chip">'+esc(inv.number)+'</span>':'<span class="chip due">Not invoiced</span>')+'</div></div><div class="r"><b>'+money(amt(e))+'</b><div><button class="sm x" data-ed="'+esc(e.id)+'">Edit</button><button class="sm x" data-del="'+esc(e.id)+'">Delete</button></div></div></div>'}).join('')+'</div>'}).join('')}
+      return'<div class="ent"><div><div class="d">'+esc(e.desc)+'</div><div class="mute">'+esc(cname(e.clientId))+' · '+(e.kind==='fixed'?'Fixed price':e.kind==='expense'?'Reimbursement'+(e.receiptId?' · <a href="#" data-rc="'+esc(e.receiptId)+'">receipt</a>':''):qtyS(e.qty)+(e.kind==='other'?' × ':' h × ')+'$'+num(e.rate))+' '+(inv?'<span class="chip">'+esc(inv.number)+'</span>':'<span class="chip due">Not invoiced</span>')+'</div></div><div class="r"><b>'+money(amt(e))+'</b><div><button class="sm x" data-ed="'+esc(e.id)+'">Edit</button><button class="sm x" data-del="'+esc(e.id)+'">Delete</button></div></div></div>'}).join('')+'</div>'}).join('')}
 $('#list').addEventListener('click',async ev=>{const a=ev.target.closest('[data-rc]');if(a){ev.preventDefault();viewReceipt(a.dataset.rc);return}const b=ev.target.closest('button');if(!b)return;
   if(b.dataset.ed)editEntry(b.dataset.ed);
   if(b.dataset.del&&await ask('Delete this entry? Invoices already made keep their own copy of the line.'))del('entries',b.dataset.del)});
