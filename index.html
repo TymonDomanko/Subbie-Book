@@ -397,7 +397,7 @@ $('#f-kind').addEventListener('click',e=>{const b=e.target.closest('button');if(
 $('#f-min').addEventListener('change',()=>calc());
 ['f-start','f-end','f-brk'].forEach(i=>$('#'+i).addEventListener('input',()=>calc('time')));
 $('#f-site').addEventListener('input',()=>calc());
-$('#f-date').addEventListener('input',()=>calc('date'));$('#f-client').addEventListener('change',()=>calc('client'));
+$('#f-date').addEventListener('input',()=>calc('date'));$('#f-client').addEventListener('change',()=>{calc('client');drawClock()});
 $('#f-qty').addEventListener('input',()=>{qtyManual=true;calc('qty')});$('#f-rate').addEventListener('input',()=>calc('rate'));
 ['f-eve','f-everate'].forEach(i=>$('#'+i).addEventListener('input',()=>calc('time')));
 $('#f-desc').addEventListener('input',()=>{descTouched=$('#f-desc').value.trim()!==''});
@@ -437,17 +437,21 @@ $('#f').addEventListener('submit',async ev=>{ev.preventDefault();
 const nowT=()=>{const d=new Date();return p2(d.getHours())+':'+p2(d.getMinutes())};
 const brkNow=c=>(+c.brk||0)+(c.breakAt?Math.round((Date.now()-c.breakAt)/60000):0);
 let notified='';
+function rateLine(cid,date){if(!cid||!S.clients[cid])return'';const c=client(cid),r=rateFor(cid,date),wd=(d=>d>0&&d<6)(pd(date).getDay()),x=[];
+  if(r)x.push(money(r)+'/h'+(c.eveRate&&wd?' (evening '+money(c.eveRate)+'/h'+(c.eveStart?' from '+hhmm(c.eveStart):'')+')':''));
+  if(+c.minCall)x.push('min call '+qtyS(+c.minCall)+' h');if(+c.roundTo)x.push('rounds '+(c.roundDir==='up'?'up ':c.roundDir==='down'?'down ':'')+'to '+c.roundTo+' min');
+  return x.length?cname(cid)+': '+x.join(' · '):''}
 function drawClock(){const c=S.config.clock;const on=c&&c.start;
   $('#clk-b').textContent=on?'Clock out now':'Clock in now';$('#brk-b').hidden=!on;
   const card=$('.clock');const late0=card.classList.contains('late');
-  if(!on){$('#cal-b').hidden=true;card.classList.remove('late');$('#clk-fix').hidden=true;$('#clk-t').textContent='Not clocked in';$('#clk-s').textContent='Pick a company and site below, then clock in when you start.';return}
+  if(!on){$('#cal-b').hidden=true;card.classList.remove('late');$('#clk-fix').hidden=true;$('#clk-t').textContent='Not clocked in';const rl=rateLine($('#f-client').value,today());$('#clk-s').textContent=rl?rl+'. Clock in when you start.':'Pick a company and site below, then clock in when you start.';return}
   $('#brk-b').textContent=c.breakAt?'End break':'Start break';
   const st=pd(c.date);const[h,m]=c.start.split(':').map(Number);st.setHours(h,m);const b=brkNow(c);const el=Math.max(0,Math.round((Date.now()-st)/60000));const mm=Math.max(0,el-b);
   const lim=(+me().remind||8)*60,late=el>=lim;card.classList.toggle('late',late);$('#clk-fix').hidden=!late;
   if(late&&!late0){const f=new Date(st.getTime()+lim*60000);$('#clk-end').value=p2(f.getHours())+':'+p2(f.getMinutes())}
   $('#clk-t').textContent=late?'Still clocked in? '+Math.floor(el/60)+'h '+p2(el%60)+'m since you started':(c.breakAt?'On break · ':'On the clock ')+Math.floor(mm/60)+'h '+p2(mm%60)+'m worked';
   const where=' at '+(c.site||'site not set')+', '+cname(c.clientId);$('#brk-b').hidden=late;$('#cal-b').hidden=late;
-  $('#clk-s').textContent=late?'You clocked in at '+hhmm(c.start)+(c.date!==today()?' on '+fd(c.date):'')+where+'. If you forgot to clock out, set your real finish time below.':'Since '+hhmm(c.start)+where+(b?' · '+b+' min break'+(c.breakAt?' so far':''):'');
+  $('#clk-s').textContent=late?'You clocked in at '+hhmm(c.start)+(c.date!==today()?' on '+fd(c.date):'')+where+'. If you forgot to clock out, set your real finish time below.':'Since '+hhmm(c.start)+where+(b?' · '+b+' min break'+(c.breakAt?' so far':''):'');{const rl=rateLine(c.clientId,c.date);if(rl&&!late)$('#clk-s').textContent+='. '+rl.slice(rl.indexOf(': ')+2)}
   const key=c.date+c.start;if(late&&notified!==key&&!HOSTED&&'Notification'in window&&Notification.permission==='granted'){notified=key;const msg={body:'You clocked in at '+hhmm(c.start)+' at '+(c.site||cname(c.clientId))+'. Tap to clock out.',icon:'icon-192.png',tag:'clockout'};
     navigator.serviceWorker?.getRegistration().then(r=>r?r.showNotification('Still clocked in?',msg):new Notification('Still clocked in?',msg)).catch(()=>{})}}
 setInterval(drawClock,30000);
