@@ -147,7 +147,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
           <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h2 id="f-title" style="margin:0">Log work</h2>
             <div class="seg" id="f-kind"><button type="button" data-k="labour" class="on">Hours</button><button type="button" data-k="fixed">Fixed</button><button type="button" data-k="other">Other item</button><button type="button" data-k="expense">Reimburse</button></div></div>
           <div class="row"><label>Date<input type="date" id="f-date" required></label><label>Company<select id="f-client" required></select></label></div>
-          <div class="row w"><label><span id="f-site-l">Site / location</span><input id="f-site" placeholder="e.g. 12 Main St (Smith Builders)"></label></div>
+          <div class="row w"><label><span id="f-site-l">Site / location</span><span style="display:flex;flex-wrap:wrap;gap:0 8px;align-items:stretch"><input id="f-site" placeholder="e.g. 12 Main St (Smith Builders)" style="flex:1 1 240px"><button type="button" id="f-loc" class="lab" hidden style="margin-top:4px;white-space:nowrap" title="Fill in the address where you are now">Use my location</button></span></label></div>
           <div class="row lab c3 l2"><label>Start<input type="time" id="f-start"></label><label>Finish<input type="time" id="f-end"></label><label>Break (min)<input type="number" id="f-brk" min="0" step="5" value="0"></label></div>
           <div class="row c3"><label id="f-qty-w"><span id="f-qty-l">Hours</span><input type="number" id="f-qty" step="0.01" min="0"></label><label><span id="f-rate-l">Rate ($)</span><input type="number" id="f-rate" step="0.01" min="0" inputmode="decimal"></label><label id="f-amt-w">Amount<input id="f-amt" readonly tabindex="-1"></label></div>
           <div class="row w" id="f-rc-row" hidden><label>Receipt photo (optional)<input type="file" id="f-receipt" accept="image/*"></label><div class="logo" style="margin:0"><img id="f-rc-img" alt="Receipt" hidden style="max-height:140px"><button type="button" class="sm x" id="f-rc-x" hidden>Remove receipt</button></div></div>
@@ -347,7 +347,7 @@ addEventListener('hashchange',route);
 /* ---------- log form ---------- */
 let kind='labour',editing=null,descTouched=false;
 function setKind(k){const was=kind;kind=k;$$('#f-kind button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));const ex=k==='expense',fx=k==='fixed',flat=ex||fx;
-  $$('.lab').forEach(x=>x.hidden=k!=='labour');$('#f-site-l').textContent=k==='labour'?'Site / location':ex?'What you paid for':fx?'The job':'What it was for';
+  $$('.lab').forEach(x=>x.hidden=k!=='labour');if(!canLoc)$('#f-loc').hidden=true;$('#f-site-l').textContent=k==='labour'?'Site / location':ex?'What you paid for':fx?'The job':'What it was for';
   $('#f-site').placeholder=k==='labour'?'e.g. 12 Main St (Smith Builders)':ex?'e.g. Parking at 12 Main St':fx?'e.g. Install shopfront signage at 12 Main St':'e.g. Materials pickup for Friday job';$('#f-qty-l').textContent=k==='labour'?'Hours':'Quantity';
   $('#f-qty-w').hidden=flat;$('#f-amt-w').hidden=flat;$('#f-rc-row').hidden=!ex;$('#f-rate-l').textContent=ex?'Amount paid ($)':fx?'Price ($)':'Rate ($)';$('#f-qty-w').parentElement.classList.toggle('c3',!flat);
   if(flat!==(was==='expense'||was==='fixed')||(flat&&was!==k))$('#f-rate').value='';if(flat)$('#f-qty').value=1;
@@ -396,6 +396,17 @@ $('#f-qty').addEventListener('input',()=>{qtyManual=true;calc('qty')});$('#f-rat
 ['f-eve','f-everate'].forEach(i=>$('#'+i).addEventListener('input',()=>calc('time')));
 $('#f-desc').addEventListener('input',()=>{descTouched=$('#f-desc').value.trim()!==''});
 $('#f-cancel').onclick=()=>resetForm();
+/* "Use my location": the phone's GPS, then OpenStreetMap turns it into a street address */
+const canLoc=!HOSTED&&'geolocation'in navigator;
+$('#f-loc').onclick=async()=>{const btn=$('#f-loc');btn.disabled=true;btn.textContent='Finding you…';
+  try{const pos=await new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(ok,no,{enableHighAccuracy:true,timeout:15000,maximumAge:60000}));
+    const{latitude:la,longitude:lo}=pos.coords;let txt=la.toFixed(5)+', '+lo.toFixed(5);
+    try{const r=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&lat='+la+'&lon='+lo,{headers:{'Accept-Language':'en-AU'}});
+      if(r.ok){const a=(await r.json()).address||{};const street=[a.house_number,a.road||a.pedestrian||a.footway].filter(Boolean).join(' ');const area=a.suburb||a.town||a.city_district||a.village||a.city||'';
+        const s=[street,area].filter(Boolean).join(', ');if(s)txt=s}}catch(e){toast('Got your position, but not the street name. Check your signal.')}
+    $('#f-site').value=txt;calc()}
+  catch(e){toast(e.code===1?'Location is turned off for Subbie Book. Allow it in your phone settings.':'Could not find your location. Try again outside or type the site.')}
+  finally{btn.disabled=false;btn.textContent='Use my location'}};
 let rcBlob=null,rcKeep=null;
 async function shrink(file,max,q){const url=URL.createObjectURL(file);try{const i=new Image();await new Promise((ok,no)=>{i.onload=ok;i.onerror=no;i.src=url});
   const sc=Math.min(1,max/Math.max(i.naturalWidth,i.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(i.naturalWidth*sc);c.height=Math.round(i.naturalHeight*sc);
