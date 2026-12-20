@@ -141,7 +141,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
     <div class="start" id="start" hidden><h2 style="margin:0">Get started</h2><p class="mute" style="margin:4px 0 0">Three quick steps and you're ready to invoice.</p><ol id="start-l"></ol></div>
     <div class="grid">
       <div class="stack-v">
-        <div class="clock"><div style="flex:1 1 260px"><div id="clk-t" style="font:700 20px 'Red Hat Display',system-ui,sans-serif">Not clocked in</div><div class="mute" id="clk-s">Pick a company and site below, then clock in when you start.</div></div><div class="acts" style="margin:0"><button id="brk-b" hidden>Start break</button><button class="p" id="clk-b">Clock in now</button></div>
+        <div class="clock"><div style="flex:1 1 260px"><div id="clk-t" style="font:700 20px 'Red Hat Display',system-ui,sans-serif">Not clocked in</div><div class="mute" id="clk-s">Pick a company and site below, then clock in when you start.</div></div><div class="acts" style="margin:0"><button id="cal-b" hidden title="Adds a calendar alarm for when you hit your reminder time">Phone reminder</button><button id="brk-b" hidden>Start break</button><button class="p" id="clk-b">Clock in now</button></div>
           <div id="clk-fix" hidden style="flex-basis:100%;display:flex;flex-wrap:wrap;gap:10px;align-items:end"><label style="color:#fff;flex:0 1 180px">Finish time<input type="time" id="clk-end"></label><button class="p" id="clk-fixb" style="background:#fff;color:var(--acc);border-color:#fff">Clock out at this time</button></div></div>
         <form class="card" id="f">
           <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h2 id="f-title" style="margin:0">Log work</h2>
@@ -216,7 +216,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
       <h3 style="margin-top:18px">Invoice numbering</h3>
       <div class="row"><label>Prefix<input id="s-prefix" placeholder="INV-"></label><label>Next number<input type="number" id="s-next" min="1"></label><label>Days until due<input type="number" id="s-due" min="0"></label></div>
       <h3 style="margin-top:18px">GST and reminders</h3>
-      <div class="row w"><label>GST<select id="s-gst"><option value="0">Not registered for GST</option><option value="10">Registered for GST (add 10%, “Tax Invoice”)</option></select></label><label>Remind me to clock out after (hours)<input type="number" id="s-remind" min="1" max="24" step="0.5" placeholder="10"></label></div>
+      <div class="row w"><label>GST<select id="s-gst"><option value="0">Not registered for GST</option><option value="10">Registered for GST (add 10%, “Tax Invoice”)</option></select></label><label>Remind me to clock out after (hours)<input type="number" id="s-remind" min="1" max="24" step="0.5" placeholder="8"></label></div>
       <div class="acts"><button class="p">Save details</button><span class="mute" id="s-note"></span></div>
       <h3 style="margin-top:24px">Backup</h3><p class="mute" id="bk-note" hidden>Everything is saved on this phone only. Back up now and then: on a phone you can save the file straight to Google Drive, iCloud or Files. To move to a new phone, restore that file there. Receipt photos are included.</p>
       <div class="acts"><button type="button" id="bk-out">Back up now</button><label style="display:inline-block">Restore from backup<input type="file" id="bk-in" accept=".json,application/json"></label></div>
@@ -311,11 +311,11 @@ async function receiptURL(ref){if(!ref)return null;if(ref.startsWith('a:'))retur
 async function viewReceipt(ref){const u=await receiptURL(ref);if(!u){toast('That receipt photo is not on this device.');return}$('#rc-img').src=u;$('#rc').classList.add('on')}
 /* files: Claude downloads when hosted, share sheet or normal download otherwise */
 let dl=null;
-async function saveFile(name,blob){
+async function saveFile(name,blob,noShare){
   if(HOSTED){dl=dl||await window.claude.use('downloads');if(!dl){toast('Downloads only work when this page is open on claude.ai.');return}
     try{await dl.save({filename:name,data:blob});toast('Saved '+name)}catch(e){if(e?.code!=='declined')toast('Could not save: '+(e?.message||e?.code||e))}return}
   const file=new File([blob],name,{type:blob.type});
-  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:name});return}catch(e){if(e.name==='AbortError')return}}
+  if(!noShare&&matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:name});return}catch(e){if(e.name==='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);toast('Saved '+name)}
 (async()=>{await null;
   if(!HOSTED){local=true;try{Object.assign(S,JSON.parse(localStorage.getItem(LK)||'{}'))}catch(e){}COLS.forEach(c=>loaded.add(c));navigator.storage?.persist?.();render();checkImport();return}
@@ -423,17 +423,30 @@ let notified='';
 function drawClock(){const c=S.config.clock;const on=c&&c.start;
   $('#clk-b').textContent=on?'Clock out now':'Clock in now';$('#brk-b').hidden=!on;
   const card=$('.clock');const late0=card.classList.contains('late');
-  if(!on){card.classList.remove('late');$('#clk-fix').hidden=true;$('#clk-t').textContent='Not clocked in';$('#clk-s').textContent='Pick a company and site below, then clock in when you start.';return}
+  if(!on){$('#cal-b').hidden=true;card.classList.remove('late');$('#clk-fix').hidden=true;$('#clk-t').textContent='Not clocked in';$('#clk-s').textContent='Pick a company and site below, then clock in when you start.';return}
   $('#brk-b').textContent=c.breakAt?'End break':'Start break';
   const st=pd(c.date);const[h,m]=c.start.split(':').map(Number);st.setHours(h,m);const b=brkNow(c);const el=Math.max(0,Math.round((Date.now()-st)/60000));const mm=Math.max(0,el-b);
-  const lim=(+me().remind||10)*60,late=el>=lim;card.classList.toggle('late',late);$('#clk-fix').hidden=!late;
+  const lim=(+me().remind||8)*60,late=el>=lim;card.classList.toggle('late',late);$('#clk-fix').hidden=!late;
   if(late&&!late0){const f=new Date(st.getTime()+lim*60000);$('#clk-end').value=p2(f.getHours())+':'+p2(f.getMinutes())}
   $('#clk-t').textContent=late?'Still clocked in? '+Math.floor(el/60)+'h '+p2(el%60)+'m since you started':(c.breakAt?'On break · ':'On the clock ')+Math.floor(mm/60)+'h '+p2(mm%60)+'m worked';
-  const where=' at '+(c.site||'site not set')+', '+cname(c.clientId);$('#brk-b').hidden=late;
+  const where=' at '+(c.site||'site not set')+', '+cname(c.clientId);$('#brk-b').hidden=late;$('#cal-b').hidden=late;
   $('#clk-s').textContent=late?'You clocked in at '+hhmm(c.start)+(c.date!==today()?' on '+fd(c.date):'')+where+'. If you forgot to clock out, set your real finish time below.':'Since '+hhmm(c.start)+where+(b?' · '+b+' min break'+(c.breakAt?' so far':''):'');
   const key=c.date+c.start;if(late&&notified!==key&&!HOSTED&&'Notification'in window&&Notification.permission==='granted'){notified=key;const msg={body:'You clocked in at '+hhmm(c.start)+' at '+(c.site||cname(c.clientId))+'. Tap to clock out.',icon:'icon-192.png',tag:'clockout'};
     navigator.serviceWorker?.getRegistration().then(r=>r?r.showNotification('Still clocked in?',msg):new Notification('Still clocked in?',msg)).catch(()=>{})}}
-setInterval(drawClock,30000);addEventListener('visibilitychange',()=>{if(!document.hidden)drawClock()});
+setInterval(drawClock,30000);
+const clockAt=c=>{const st=pd(c.date);const[h,m]=c.start.split(':').map(Number);st.setHours(h,m);return st.getTime()+(+me().remind||8)*3600e3};
+let remKey=null;
+async function syncReminder(){if(HOSTED||!('serviceWorker'in navigator))return;const c=S.config.clock;const key=c&&c.start?c.date+c.start+'|'+(+me().remind||8):'';if(key===remKey)return;remKey=key;
+  const reg=await navigator.serviceWorker.getRegistration().catch(()=>null);
+  try{const cache=await caches.open('subbie-state');if(key)await cache.put('clock',new Response(JSON.stringify({at:clockAt(c),start:c.start,where:c.site||cname(c.clientId)})));else await cache.delete('clock')}catch(e){}
+  try{(await reg?.getNotifications({tag:'clockout',includeTriggered:true}))?.forEach(n=>n.close())}catch(e){}
+  if(!key||!reg||!('Notification'in window)||Notification.permission!=='granted')return;
+  if(window.TimestampTrigger&&'showTrigger'in Notification.prototype){try{await reg.showNotification('Still clocked in?',{body:'You clocked in at '+hhmm(c.start)+'. Tap to clock out.',icon:'icon-192.png',tag:'clockout',showTrigger:new TimestampTrigger(clockAt(c))})}catch(e){}}
+  try{if(reg.periodicSync){const s=await navigator.permissions.query({name:'periodic-background-sync'});if(s.state==='granted')await reg.periodicSync.register('clock-check',{minInterval:15*60*1000})}}catch(e){}}
+$('#cal-b').onclick=()=>{const c=S.config.clock;if(!c)return;const at=new Date(clockAt(c));const z=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Subbie Book//EN','BEGIN:VEVENT','UID:'+uid()+'@subbie-book','DTSTAMP:'+z(new Date()),'DTSTART:'+z(at),'DTEND:'+z(new Date(at.getTime()+15*60000)),
+    'SUMMARY:Clock out in Subbie Book','DESCRIPTION:You clocked in at '+hhmm(c.start)+' at '+(c.site||cname(c.clientId)).replace(/[,;\\]/g,' ')+'.','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Clock out in Subbie Book','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+  saveFile('clock-out-reminder.ics',new Blob([ics],{type:'text/calendar'}),true)};addEventListener('visibilitychange',()=>{if(!document.hidden)drawClock()});
 $('#clk-fixb').onclick=async()=>{const c=S.config.clock;if(!c)return;const end=$('#clk-end').value;if(!end){toast('Pick your finish time.');return}
   resetForm();setKind('labour');$('#f-date').value=c.date;$('#f-client').value=c.clientId||'';$('#f-client').dataset.touched=1;$('#f-site').value=c.site||'';$('#f-start').value=c.start;$('#f-end').value=end;$('#f-brk').value=c.breakAt?(+c.brk||0):brkNow(c);calc('client');
   await del('config','clock');toast('Check the times, then save the entry.');$('#f').scrollIntoView({behavior:'smooth',block:'start'})};
@@ -666,7 +679,7 @@ function checkImport(){const q=new URLSearchParams(location.search).get('company
 function endImport(){$('#imp').classList.remove('on');impData=null;history.replaceState(null,'',location.pathname+location.hash)}
 $('#imp-n').onclick=endImport;
 $('#imp-y').onclick=async()=>{if(!impData)return;const d=impData;await put('clients',uid(),d);toast(d.name+' added to your companies');endImport();location.hash='clients'};
-function render(){drawStart();drawBackupNudge();
+function render(){drawStart();drawBackupNudge();syncReminder();
   keepSel($('#f-client'),()=>clientOpts($('#f-client')));keepSel($('#l-client'),()=>clientOpts($('#l-client'),true));keepSel($('#n-client'),()=>clientOpts($('#n-client')));
   const dc=me().defaultClient;if(dc&&S.clients[dc])['#f-client','#n-client'].forEach(s=>{if(!$(s).dataset.touched&&!(s==='#f-client'&&editing))$(s).value=dc});
   if(!editing&&!$('#f-rate').value&&$('#f-client').value)calc('client');
