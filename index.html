@@ -132,7 +132,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 </head>
 <body>
 <header><div class="wrap">
-  <div class="top"><div><h1>Subbie Book</h1><p id="hello">Log your hours by company and site, then invoice them.</p></div><div class="acts" style="margin:0"><button id="sync-b" hidden>Sync</button><button id="install" class="p" hidden>Install app</button></div></div>
+  <div class="top"><div><h1>Subbie Book</h1><p id="hello">Log your hours by company and site, then invoice them.</p></div><div class="acts" style="margin:0"><button id="install" class="p" hidden>Install app</button></div></div>
   <p id="ios-tip" hidden style="margin:10px 0 0;color:#b9c4e0;font-size:14px">To install on iPhone: tap Share, then “Add to Home Screen”.</p>
 </div></header>
 <div class="tabs"><div class="wrap"><nav><a href="#log" data-v="log">Work log</a><a href="#invoices" data-v="invoices">Invoices</a><a href="#clients" data-v="clients">Clients</a><a href="#details" data-v="details">My details</a></nav></div></div>
@@ -220,8 +220,8 @@ td.n,th.n{text-align:right;white-space:nowrap}
       <h3 style="margin-top:18px">GST and reminders</h3>
       <div class="row w"><label>GST<select id="s-gst"><option value="0">Not registered for GST</option><option value="10">Registered for GST (add 10%, “Tax Invoice”)</option></select></label><label>Remind me to clock out after (hours)<input type="number" id="s-remind" min="1" max="24" step="0.5" placeholder="8"></label></div>
       <div class="acts"><button class="p">Save details</button><span class="mute" id="s-note"></span></div>
-      <div id="sync-sec" hidden><h3 style="margin-top:24px">Sync with another device</h3><p class="mute">Swap everything with your other phone or computer: no account, nothing stored online. Open Subbie Book on both, ideally on the same wifi, and scan a code each way.</p><div class="acts"><button type="button" class="p" id="sync-b2">Sync now</button></div></div>
-      <h3 style="margin-top:24px">Backup</h3><p class="mute" id="bk-note" hidden>Everything is saved on this phone only. Back up now and then: on a phone you can save the file straight to Google Drive, iCloud or Files. To move to a new phone, restore that file there. Receipt photos are included.</p>
+      <h3 style="margin-top:24px">Data and devices</h3><div id="sync-sec" hidden><h4 style="margin:12px 0 4px">Sync with another device</h4><p class="mute">Swap everything with your other phone or computer: no account, nothing stored online. Open Subbie Book on both, ideally on the same wifi, and scan a code each way.</p><div class="acts"><button type="button" class="p" id="sync-b2">Sync now</button></div></div>
+      <h4 style="margin:16px 0 4px">Backup</h4><p class="mute" id="bk-note" hidden>Everything is saved on this phone only. Back up now and then: on a phone you can save the file straight to Google Drive, iCloud or Files. To move to a new phone, restore that file there. Receipt photos are included.</p>
       <div class="acts"><button type="button" id="bk-out">Back up now</button><label style="display:inline-block">Restore from backup<input type="file" id="bk-in" accept=".json,application/json"></label></div>
     </form>
   </section>
@@ -716,7 +716,7 @@ function syStep(html){sy.innerHTML=html}
 function syStart(){syEnd();$('#sync').classList.add('on');
   syStep('<p class="mute">Open Subbie Book on both devices, on the same wifi if you can. Pick <b>Start</b> on one and <b>Join</b> on the other.</p><div class="acts"><button class="p" id="sy-a">Start here</button><button id="sy-j">Join</button></div>');
   $('#sy-a').onclick=syHost;$('#sy-j').onclick=syJoinPick}
-$('#sync-b').onclick=syStart;$('#sync-b2').onclick=syStart;
+$('#sync-b2').onclick=syStart;
 function newPC(){const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});return pc}
 const iceDone=pc=>new Promise(ok=>{if(pc.iceGatheringState==='complete')return ok();const t=setTimeout(ok,4000);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);ok()}})});
 async function showCode(code,title,next){await loadJS('qrcode.js');const q=qrcode(0,'L');q.addData(code);q.make();
@@ -779,7 +779,7 @@ function render(){drawStart();drawBackupNudge();syncReminder();
   if(location.hash==='#details')fillDetails();else drawLogo();
   $('#n-go').textContent='Create '+nextNumber();
   if(D)preview()}
-if(!HOSTED){$('#bk-note').hidden=false;if(window.RTCPeerConnection&&window.CompressionStream){$('#sync-b').hidden=false;$('#sync-sec').hidden=false}
+if(!HOSTED){$('#bk-note').hidden=false;if(window.RTCPeerConnection&&window.CompressionStream){$('#sync-sec').hidden=false}
   if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
   let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;$('#install').hidden=false});
   $('#install').onclick=async()=>{if(!bip)return;bip.prompt();await bip.userChoice.catch(()=>{});bip=null;$('#install').hidden=true};
